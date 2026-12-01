@@ -34,9 +34,9 @@ class FileHandler {
                 getline(in, ip, '|');
                 getline(in, portText, '|');
                 getline(in, protocol, '|');
-                getline(in, action);            // last part: up to end of line
+                getline(in, action);            
 
-                rules[count] = FirewallRule(std::stoi(idText), ip, std::stoi(portText),
+                rules[count] = FirewallRule(stoi(idText), ip, stoi(portText),
                                         protocol, action);
                 count++;
             }
@@ -84,7 +84,7 @@ class FileHandler {
                 return;
             }
 
-            if(rule.getAction() == "Allow"){
+            if(rule.getAction() == "ALLOW"){
                 out << rule.getIpAddress() << " - ALLOWED" << endl;
             } else {
                 out << rule.getIpAddress() << " - BLOCKED" << endl;
