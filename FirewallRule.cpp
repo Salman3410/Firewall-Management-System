@@ -12,6 +12,9 @@ private:
     string action;       
 
 public:
+    
+    FirewallRule() : id(0), ipAddress(""), port(0), protocol(""), action("") {
+    }
 
     FirewallRule(int id, const string& ipAddress, int port,
                  const string& protocol, const string& action) {
