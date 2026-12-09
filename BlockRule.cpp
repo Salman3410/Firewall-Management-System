@@ -7,6 +7,7 @@ class BlockRule : public FirewallRule
 {
 public:
 
+    // Constructor
     BlockRule(int id, string ip, int port,
               string protocol)
         : FirewallRule(id, ip, port,
@@ -14,15 +15,19 @@ public:
     {
     }
 
-    string decision()
+    // Decision Function
+    string decision() const
     {
         return "TRAFFIC BLOCKED";
     }
 
-    void display() override
+    // Function Overriding
+    void display() const override
     {
         cout << "\n===== BLOCK RULE =====\n";
 
         FirewallRule::display();
+
+        cout << "Decision: " << decision() << endl;
     }
 };

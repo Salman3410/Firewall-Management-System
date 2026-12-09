@@ -17,6 +17,17 @@ protected:
 
 public:
 
+    // Default Constructor
+    FirewallRule()
+    {
+        ruleID = 0;
+        ipAddress = "";
+        port = 0;
+        protocol = "";
+        action = "";
+    }
+
+    // Parameterized Constructor
     FirewallRule(int id, string ip, int p,
                  string pro, string act)
     {
@@ -27,42 +38,48 @@ public:
         action = act;
     }
 
-    virtual ~FirewallRule() {}
+    // Virtual Destructor
+    virtual ~FirewallRule()
+    {
+    }
 
-    int getId()
+    // Getter Functions
+    int getId() const
     {
         return ruleID;
     }
 
-    string getIpAddress()
+    string getIpAddress() const
     {
         return ipAddress;
     }
 
-    int getPort()
+    int getPort() const
     {
         return port;
     }
 
-    string getProtocol()
+    string getProtocol() const
     {
         return protocol;
     }
 
-    string getAction()
+    string getAction() const
     {
         return action;
     }
 
+    // Check Traffic
     bool matchesTraffic(string ip, int p,
-                        string pro)
+                        string pro) const
     {
         return (ipAddress == ip &&
                 port == p &&
                 protocol == pro);
     }
 
-    virtual void display()
+    // Virtual Display Function
+    virtual void display() const
     {
         cout << "\nRule ID: " << ruleID;
         cout << "\nIP Address: " << ipAddress;
