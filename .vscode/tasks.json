@@ -5,7 +5,7 @@
         {
             "type": "cppbuild",
             "label": "Build Firewall Management System",
-            "command": "C:/MinGW/bin/g++.exe",
+            "command": "/usr/bin/g++",
             "args": [
                 "-std=c++11",
                 "-Wall",

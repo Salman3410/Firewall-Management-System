@@ -35,7 +35,7 @@ public:
 
     static string normalize(string value)
     {
-        for (int i = 0; i < value.length(); i++)
+        for (size_t i = 0; i < value.length(); i++)
         {
             if (value[i] >= 'a' && value[i] <= 'z')
                 value[i] = value[i] - 32;
@@ -50,7 +50,7 @@ public:
         int value = 0;
         int digits = 0;
 
-        for (int i = 0; i <= ip.length(); i++)
+        for (size_t i = 0; i <= ip.length(); i++)
         {
             if (i == ip.length() || ip[i] == '.')
             {

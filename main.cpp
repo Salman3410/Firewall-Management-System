@@ -1,6 +1,4 @@
-
 #include <iostream>
-
 #include "AllowRule.cpp"
 #include "BlockRule.cpp"
 #include "FileHandler.cpp"
