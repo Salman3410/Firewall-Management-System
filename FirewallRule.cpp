@@ -1,44 +1,74 @@
+
 #pragma once
+
 #include <iostream>
 #include <string>
+
 using namespace std;
 
-class FirewallRule {
-private:
-    int id;                   
-    string ipAddress;     
-    int port;                  
-    string protocol;      
-    string action;       
+class FirewallRule
+{
+protected:
+    int ruleID;
+    string ipAddress;
+    int port;
+    string protocol;
+    string action;
 
 public:
-    
-    FirewallRule() : id(0), ipAddress(""), port(0), protocol(""), action("") {
+
+    FirewallRule(int id, string ip, int p,
+                 string pro, string act)
+    {
+        ruleID = id;
+        ipAddress = ip;
+        port = p;
+        protocol = pro;
+        action = act;
     }
 
-    FirewallRule(int id, const string& ipAddress, int port,
-                 const string& protocol, const string& action) {
-        this->id = id;
-        this->ipAddress = ipAddress;
-        this->port = port;
-        this->protocol = protocol;
-        this->action = action;
+    virtual ~FirewallRule() {}
+
+    int getId()
+    {
+        return ruleID;
     }
 
-    int getId() const { return id; }
-    string getIpAddress() const { return ipAddress; }
-    int getPort() const { return port; }
-    string getProtocol() const { return protocol; }
-    string getAction() const { return action; }
+    string getIpAddress()
+    {
+        return ipAddress;
+    }
 
-    void setId(int newId) { id = newId; }
-    void setIpAddress(const string& newIpAddress) { ipAddress = newIpAddress; }
-    void setPort(int newPort) { port = newPort; }
-    void setProtocol(const string& newProtocol) { protocol = newProtocol; }
+    int getPort()
+    {
+        return port;
+    }
 
+    string getProtocol()
+    {
+        return protocol;
+    }
 
-    void display() const {
-        cout << "Rule " << id << ": " << action << " " << ipAddress
-                  << " port " << port << " (" << protocol << ")" << std::endl;
+    string getAction()
+    {
+        return action;
+    }
+
+    bool matchesTraffic(string ip, int p,
+                        string pro)
+    {
+        return (ipAddress == ip &&
+                port == p &&
+                protocol == pro);
+    }
+
+    virtual void display()
+    {
+        cout << "\nRule ID: " << ruleID;
+        cout << "\nIP Address: " << ipAddress;
+        cout << "\nPort: " << port;
+        cout << "\nProtocol: " << protocol;
+        cout << "\nAction: " << action;
+        cout << "\n-----------------------\n";
     }
 };
