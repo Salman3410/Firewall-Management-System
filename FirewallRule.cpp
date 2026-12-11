@@ -51,7 +51,12 @@ public:
 
             size_t length = end - start;
 
+            // Check octet length
             if (length == 0 || length > 3)
+                return false;
+
+            // Reject leading zeros
+            if (length > 1 && ip[start] == '0')
                 return false;
 
             int value = 0;
@@ -64,6 +69,7 @@ public:
                 value = value * 10 + ip[i] - '0';
             }
 
+            // Check range (0-255)
             if (value > 255)
                 return false;
 
