@@ -1,5 +1,6 @@
 #include <iostream>
 #include "FirewallManager.cpp"
+#include "TerminalColors.h"
 
 using namespace std;
 
@@ -13,9 +14,15 @@ void printBanner()
     ██╔══╝    ██║╚██╔╝██║  ╚════██║
     ██║       ██║ ╚═╝ ██║  ███████║
     ╚═╝       ╚═╝     ╚═╝  ╚══════╝
+)" << FMSColor::RESET;
 
-       FIREWALL MANAGEMENT SYSTEM
-)" << endl;
+cout << FMSColor::WHITE
+     << "FIREWALL MANAGEMENT SYSTEM\n"
+     << FMSColor::RESET;
+
+cout << FMSColor::GREEN
+     << "MANAGE RULES. CONTROL ACCESS.\n"
+     << FMSColor::RESET;
 
 }
 

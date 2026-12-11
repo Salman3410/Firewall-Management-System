@@ -1,3 +1,4 @@
 192.168.1.10 - ALLOWED
 10.0.0.5 - BLOCKED
 TRAFFIC CHECK | IP: 10.0.0.12 | PORT: 23 | PROTOCOL: UDP | DECISION: BLOCK | REASON: Default deny policy: no matching ALLOW rule.
+TRAFFIC CHECK | IP: 10.0.0.5 | PORT: 23 | PROTOCOL: TCP | DECISION: BLOCK | REASON: Default deny policy: no matching ALLOW rule.

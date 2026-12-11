@@ -2,16 +2,12 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include "TerminalColors.h"
 #include "AllowRule.cpp"
 #include "BlockRule.cpp"
 #include "FileHandler.cpp"
-using namespace std;
 
-// Terminal Colors
-const string GREEN  = "\033[1;32m";
-const string RED    = "\033[1;31m";
-const string YELLOW = "\033[1;33m";
-const string RESET  = "\033[0m";
+using namespace std;
 
 class FirewallManager
 {
@@ -24,6 +20,46 @@ private:
 
     FileHandler fileHandler;
 
+    // TERMINAL OUTPUT HELPERS
+    void showSuccess(const string& message) const
+    {
+        cout << FMSColor::GREEN
+             << "[+] " << message
+             << FMSColor::RESET << endl;
+    }
+
+    void showError(const string& message) const
+    {
+        cout << FMSColor::RED
+             << "[-] " << message
+             << FMSColor::RESET << endl;
+    }
+
+    void showWarning(const string& message) const
+    {
+        cout << FMSColor::YELLOW
+             << "[!] " << message
+             << FMSColor::RESET << endl;
+    }
+
+    void showInfo(const string& message) const
+    {
+        cout << FMSColor::CYAN
+             << "[*] " << message
+             << FMSColor::RESET << endl;
+    }
+
+    void printSection(const string& title) const
+    {
+        cout << "\n"
+             << FMSColor::CYAN
+             << "========================================\n"
+             << "          " << title << "\n"
+             << "========================================\n"
+             << FMSColor::RESET;
+    }
+
+    // SEARCH METHODS
     // Search by ID
     int searchID(int id) const
     {
@@ -44,13 +80,16 @@ private:
         return -1;
     }
 
+    // INPUT VALIDATION
     // Validate integer input
     bool readInteger(const string& message,
                      int min, int max, int& value)
     {
         while (true)
         {
-            cout << message;
+            cout << FMSColor::CYAN
+                 << message
+                 << FMSColor::RESET;
 
             string input;
 
@@ -68,7 +107,7 @@ private:
                 return true;
             }
 
-            cout << "Invalid input! Try again.\n";
+            showError("Invalid input! Please try again.");
         }
     }
 
@@ -77,22 +116,27 @@ private:
     {
         while (true)
         {
-            cout << message;
+            cout << FMSColor::CYAN
+                 << message
+                 << FMSColor::RESET;
 
             if (!getline(cin, value))
                 return false;
 
-            size_t first = value.find_first_not_of(" \t\r\n");
+            size_t first =
+                value.find_first_not_of(" \t\r\n");
 
             if (first == string::npos)
             {
-                cout << "Input cannot be empty!\n";
+                showError("Input cannot be empty!");
                 continue;
             }
 
-            size_t last = value.find_last_not_of(" \t\r\n");
+            size_t last =
+                value.find_last_not_of(" \t\r\n");
 
             value = value.substr(first, last - first + 1);
+
             return true;
         }
     }
@@ -108,7 +152,7 @@ private:
             if (FirewallRule::isValidIPv4(ip))
                 return true;
 
-            cout << "Invalid IPv4 address!\n";
+            showError("Invalid IPv4 address!");
         }
     }
 
@@ -125,7 +169,7 @@ private:
             if (FirewallRule::isValidProtocol(protocol))
                 return true;
 
-            cout << "Invalid protocol! Use TCP or UDP.\n";
+            showError("Invalid protocol! Use TCP or UDP.");
         }
     }
 
@@ -134,7 +178,11 @@ private:
     {
         int choice;
 
-        cout << "\n1. ALLOW\n2. BLOCK\n";
+        cout << "\n"
+             << FMSColor::GREEN << "1. ALLOW"
+             << FMSColor::RESET << "\n"
+             << FMSColor::RED << "2. BLOCK"
+             << FMSColor::RESET << "\n";
 
         if (!readInteger(message, 1, 2, choice))
             return false;
@@ -157,6 +205,7 @@ private:
                readAction(label + " Action: ", action);
     }
 
+    // RULE CREATION
     // Create AllowRule or BlockRule
     FirewallRule* makeRule(int id, const string& ip,
                            int port, const string& protocol,
@@ -205,12 +254,14 @@ private:
         return true;
     }
 
+    // FILE HANDLING
     // Load rules from file
     bool loadFromFile()
     {
         FirewallRule savedRules[MAX_RULES];
 
-        int savedCount = fileHandler.loadRules(savedRules, MAX_RULES);
+        int savedCount =
+            fileHandler.loadRules(savedRules, MAX_RULES);
 
         if (savedCount < 0)
             return false;
@@ -231,7 +282,7 @@ private:
                 rules[count++] = rule;
             else
             {
-                cout << "Saved rule skipped: " << reason << endl;
+                showWarning("Saved rule skipped: " + reason);
                 delete rule;
             }
         }
@@ -252,7 +303,7 @@ private:
 
 public:
 
-    // Constructor
+    // CONSTRUCTOR
     FirewallManager()
         : count(0),
           fileHandler("firewall.txt", "activity_log.txt")
@@ -261,8 +312,12 @@ public:
             rules[i] = nullptr;
 
         if (loadFromFile())
-            cout << "Loaded " << count
-                 << " saved firewall rule(s).\n";
+        {
+            showInfo(
+                "Loaded " + to_string(count) +
+                " saved firewall rule(s)."
+            );
+        }
     }
 
     // Destructor
@@ -275,9 +330,11 @@ public:
     // ADD RULE
     void addRule()
     {
+        printSection("ADD FIREWALL RULE");
+
         if (count >= MAX_RULES)
         {
-            cout << "Rule storage is full!\n";
+            showError("Rule storage is full!");
             return;
         }
 
@@ -297,7 +354,7 @@ public:
 
         if (!validateRule(rule, -1, reason))
         {
-            cout << "Rule rejected: " << reason << endl;
+            showError("Rule rejected: " + reason);
             delete rule;
             return;
         }
@@ -309,28 +366,26 @@ public:
             rules[--count] = nullptr;
             delete rule;
 
-            cout << "Saving failed! Rule was not added.\n";
+            showError("Saving failed! Rule was not added.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*rule, "ADDED"))
-            cout << YELLOW
-            << "Warning: Rule saved, but activity log failed."
-            << RESET << endl;
+            showWarning("Rule saved, but activity log failed.");
 
-        cout << "Rule added successfully!\n";
+        showSuccess("Rule added successfully!");
     }
 
     // DISPLAY RULES
     void displayRules() const
     {
+        printSection("SAVED FIREWALL RULES");
+
         if (count == 0)
         {
-            cout << "No firewall rules available.\n";
+            showWarning("No firewall rules available.");
             return;
         }
-
-        cout << "\n===== SAVED FIREWALL RULES =====\n";
 
         for (int i = 0; i < count; i++)
             rules[i]->display();
@@ -339,10 +394,13 @@ public:
     // SEARCH RULE
     void searchRule()
     {
+        printSection("SEARCH FIREWALL RULE");
+
         int choice, index = -1;
 
-        if (!readInteger("\n1. Search by ID\n2. Search by IP\nChoice: ",
-                         1, 2, choice))
+        if (!readInteger(
+                "1. Search by ID\n2. Search by IP\nChoice: ",
+                1, 2, choice))
             return;
 
         if (choice == 1)
@@ -366,14 +424,21 @@ public:
         }
 
         if (index == -1)
-            cout << "Rule not found.\n";
+        {
+            showError("Rule not found.");
+        }
         else
+        {
+            showSuccess("Rule found!");
             rules[index]->display();
+        }
     }
 
     // UPDATE RULE
     void updateRule()
     {
+        printSection("UPDATE FIREWALL RULE");
+
         int id, port;
 
         if (!readInteger("Enter Rule ID to update: ",
@@ -384,7 +449,7 @@ public:
 
         if (index == -1)
         {
-            cout << "Rule not found.\n";
+            showError("Rule not found.");
             return;
         }
 
@@ -401,7 +466,7 @@ public:
 
         if (!validateRule(updatedRule, index, reason))
         {
-            cout << "Update rejected: " << reason << endl;
+            showError("Update rejected: " + reason);
             delete updatedRule;
             return;
         }
@@ -414,23 +479,23 @@ public:
             rules[index] = oldRule;
             delete updatedRule;
 
-            cout << "Update cancelled because saving failed.\n";
+            showError("Update cancelled because saving failed.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*updatedRule, "UPDATED"))
-                cout << YELLOW
-                << "Warning: Rule updated, but activity log failed."
-                << RESET << endl;
+            showWarning("Rule updated, but activity log failed.");
 
         delete oldRule;
 
-        cout << "Rule updated successfully!\n";
+        showSuccess("Rule updated successfully!");
     }
 
     // DELETE RULE
     void deleteRule()
     {
+        printSection("DELETE FIREWALL RULE");
+
         int id;
 
         if (!readInteger("Enter Rule ID to delete: ",
@@ -441,7 +506,7 @@ public:
 
         if (index == -1)
         {
-            cout << "Rule not found.\n";
+            showError("Rule not found.");
             return;
         }
 
@@ -460,23 +525,23 @@ public:
             rules[index] = deletedRule;
             count++;
 
-            cout << "Delete cancelled because saving failed.\n";
+            showError("Delete cancelled because saving failed.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*deletedRule, "DELETED"))
-                cout << YELLOW
-                << "Warning: Rule deleted, but activity log failed."
-                << RESET << endl;
+            showWarning("Rule deleted, but activity log failed.");
 
         delete deletedRule;
 
-        cout << "Rule deleted successfully!\n";
+        showSuccess("Rule deleted successfully!");
     }
 
     // CHECK NETWORK TRAFFIC
     void checkTraffic()
     {
+        printSection("NETWORK TRAFFIC INSPECTION");
+
         string ip, protocol;
         int port;
 
@@ -512,28 +577,44 @@ public:
                 ? "Matching ALLOW rule found."
                 : "Default deny policy: no matching ALLOW rule.";
 
-        cout << "\n===== TRAFFIC DECISION =====\n"
-             << "IP Address: " << ip
-             << "\nPort: " << port
-             << "\nProtocol: " << protocol
-             << "\nDecision: "
-             << (decision == "ALLOW" ? GREEN : RED)
-             << decision << RESET
-             << "\nReason: " << reason << endl;
+        cout << "\n"
+             << FMSColor::CYAN
+             << "========== TRAFFIC DECISION ==========\n"
+             << FMSColor::RESET;
+
+        cout << FMSColor::WHITE
+             << "IP Address : " << ip
+             << "\nPort       : " << port
+             << "\nProtocol   : " << protocol
+             << "\nDecision   : "
+             << FMSColor::RESET;
+
+        if (decision == "ALLOW")
+        {
+            cout << FMSColor::GREEN
+                 << "[+] " << decision
+                 << FMSColor::RESET;
+        }
+        else
+        {
+            cout << FMSColor::RED
+                 << "[-] " << decision
+                 << FMSColor::RESET;
+        }
+
+        cout << "\nReason     : " << reason << endl;
 
         if (!fileHandler.logTraffic(
-            ip, port, protocol, decision, reason
-        )) {
-            cout << YELLOW
-            << "Warning: Traffic checked, but logging failed."
-            << RESET << endl;
+                ip, port, protocol, decision, reason))
+        {
+            showWarning("Traffic checked, but logging failed.");
         }
     }
 
     // VIEW ACTIVITY LOG
     void viewActivityLog()
     {
-        cout << "\n===== ACTIVITY HISTORY =====\n";
+        printSection("ACTIVITY HISTORY");
         fileHandler.showLog();
     }
 
@@ -555,28 +636,69 @@ public:
 
         do
         {
-            cout << "\n====================================\n"
+            cout << "\n"
+                 << FMSColor::CYAN
+                 << "========================================\n"
                  << "              MAIN MENU\n"
-                 << "====================================\n";
+                 << "========================================\n"
+                 << FMSColor::RESET;
 
             for (int i = 0; i < 8; i++)
-                cout << i + 1 << ". " << options[i] << '\n';
+            {
+                cout << FMSColor::CYAN
+                     << " [" << (i + 1) << "] "
+                     << FMSColor::RESET;
 
-            if (!readInteger("\nEnter your choice (1-8): ",
-                             1, 8, choice))
+                if (i == 7)
+                    cout << FMSColor::RED;
+                else
+                    cout << FMSColor::WHITE;
+
+                cout << options[i]
+                     << FMSColor::RESET << '\n';
+            }
+
+            cout << FMSColor::CYAN
+                 << "----------------------------------------\n"
+                 << FMSColor::RESET;
+
+            if (!readInteger(
+                    "FMS > Enter your choice (1-8): ",
+                    1, 8, choice))
                 break;
 
             switch (choice)
             {
-                case 1: addRule();          break;
-                case 2: displayRules();     break;
-                case 3: searchRule();       break;
-                case 4: updateRule();       break;
-                case 5: deleteRule();       break;
-                case 6: checkTraffic();     break;
-                case 7: viewActivityLog();  break;
+                case 1:
+                    addRule();
+                    break;
+
+                case 2:
+                    displayRules();
+                    break;
+
+                case 3:
+                    searchRule();
+                    break;
+
+                case 4:
+                    updateRule();
+                    break;
+
+                case 5:
+                    deleteRule();
+                    break;
+
+                case 6:
+                    checkTraffic();
+                    break;
+
+                case 7:
+                    viewActivityLog();
+                    break;
+
                 case 8:
-                    cout << "Exiting Firewall Management System...\n";
+                    showInfo("Exiting Firewall Management System...");
                     break;
             }
 
