@@ -7,6 +7,12 @@
 #include "FileHandler.cpp"
 using namespace std;
 
+// Terminal Colors
+const string GREEN  = "\033[1;32m";
+const string RED    = "\033[1;31m";
+const string YELLOW = "\033[1;33m";
+const string RESET  = "\033[0m";
+
 class FirewallManager
 {
 private:
@@ -308,7 +314,9 @@ public:
         }
 
         if (!fileHandler.logRuleActivity(*rule, "ADDED"))
-            cout << "Warning: Rule saved, but activity log failed.\n";
+            cout << YELLOW
+            << "Warning: Rule saved, but activity log failed."
+            << RESET << endl;
 
         cout << "Rule added successfully!\n";
     }
@@ -411,7 +419,9 @@ public:
         }
 
         if (!fileHandler.logRuleActivity(*updatedRule, "UPDATED"))
-            cout << "Warning: Rule updated, but activity log failed.\n";
+                cout << YELLOW
+                << "Warning: Rule updated, but activity log failed."
+                << RESET << endl;
 
         delete oldRule;
 
@@ -455,7 +465,9 @@ public:
         }
 
         if (!fileHandler.logRuleActivity(*deletedRule, "DELETED"))
-            cout << "Warning: Rule deleted, but activity log failed.\n";
+                cout << YELLOW
+                << "Warning: Rule deleted, but activity log failed."
+                << RESET << endl;
 
         delete deletedRule;
 
@@ -504,13 +516,17 @@ public:
              << "IP Address: " << ip
              << "\nPort: " << port
              << "\nProtocol: " << protocol
-             << "\nDecision: " << decision
+             << "\nDecision: "
+             << (decision == "ALLOW" ? GREEN : RED)
+             << decision << RESET
              << "\nReason: " << reason << endl;
 
         if (!fileHandler.logTraffic(
             ip, port, protocol, decision, reason
         )) {
-            cout << "Warning: Traffic checked, but logging failed.\n";
+            cout << YELLOW
+            << "Warning: Traffic checked, but logging failed."
+            << RESET << endl;
         }
     }
 
