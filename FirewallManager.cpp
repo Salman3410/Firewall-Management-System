@@ -6,7 +6,6 @@
 #include "AllowRule.cpp"
 #include "BlockRule.cpp"
 #include "FileHandler.cpp"
-
 using namespace std;
 
 class FirewallManager
@@ -64,8 +63,10 @@ private:
     int searchID(int id) const
     {
         for (int i = 0; i < count; i++)
+        {
             if (rules[i]->getId() == id)
                 return i;
+        }
 
         return -1;
     }
@@ -74,8 +75,10 @@ private:
     int searchIP(const string& ip) const
     {
         for (int i = 0; i < count; i++)
+        {
             if (rules[i]->getIpAddress() == ip)
                 return i;
+        }
 
         return -1;
     }
@@ -87,9 +90,8 @@ private:
     {
         while (true)
         {
-            cout << FMSColor::CYAN
-                 << message
-                 << FMSColor::RESET;
+            // All integer input prompts are WHITE
+            FMSColor::printPrompt(message);
 
             string input;
 
@@ -116,9 +118,8 @@ private:
     {
         while (true)
         {
-            cout << FMSColor::CYAN
-                 << message
-                 << FMSColor::RESET;
+            // All text input prompts are WHITE
+            FMSColor::printPrompt(message);
 
             if (!getline(cin, value))
                 return false;
@@ -178,11 +179,11 @@ private:
     {
         int choice;
 
-        cout << "\n"
-             << FMSColor::GREEN << "1. ALLOW"
-             << FMSColor::RESET << "\n"
-             << FMSColor::RED << "2. BLOCK"
-             << FMSColor::RESET << "\n";
+        cout << "\n";
+
+        // Cyan numbers + white descriptions
+        FMSColor::printOption(1, "ALLOW");
+        FMSColor::printOption(2, "BLOCK");
 
         if (!readInteger(message, 1, 2, choice))
             return false;
@@ -202,7 +203,7 @@ private:
                            1, 65535, port) &&
                readProtocol(label + " Protocol (TCP/UDP): ",
                             protocol) &&
-               readAction(label + " Action: ", action);
+               readAction("Choice: ", action);
     }
 
     // RULE CREATION
@@ -279,7 +280,9 @@ private:
             string reason;
 
             if (validateRule(rule, -1, reason))
+            {
                 rules[count++] = rule;
+            }
             else
             {
                 showWarning("Saved rule skipped: " + reason);
@@ -398,9 +401,11 @@ public:
 
         int choice, index = -1;
 
-        if (!readInteger(
-                "1. Search by ID\n2. Search by IP\nChoice: ",
-                1, 2, choice))
+        // Cyan numbers + white descriptions
+        FMSColor::printOption(1, "Search by ID");
+        FMSColor::printOption(2, "Search by IP");
+
+        if (!readInteger("Choice: ", 1, 2, choice))
             return;
 
         if (choice == 1)
@@ -582,27 +587,33 @@ public:
              << "========== TRAFFIC DECISION ==========\n"
              << FMSColor::RESET;
 
-        cout << FMSColor::WHITE
-             << "IP Address : " << ip
-             << "\nPort       : " << port
-             << "\nProtocol   : " << protocol
-             << "\nDecision   : "
-             << FMSColor::RESET;
+        cout << FMSColor::CYAN << "IP Address : "
+             << FMSColor::WHITE << ip << endl;
+
+        cout << FMSColor::CYAN << "Port       : "
+             << FMSColor::WHITE << port << endl;
+
+        cout << FMSColor::CYAN << "Protocol   : "
+             << FMSColor::WHITE << protocol << endl;
+
+        cout << FMSColor::CYAN << "Decision   : ";
 
         if (decision == "ALLOW")
         {
             cout << FMSColor::GREEN
-                 << "[+] " << decision
-                 << FMSColor::RESET;
+                 << "[+] ALLOW";
         }
         else
         {
             cout << FMSColor::RED
-                 << "[-] " << decision
-                 << FMSColor::RESET;
+                 << "[-] BLOCK";
         }
 
-        cout << "\nReason     : " << reason << endl;
+        cout << FMSColor::RESET << endl;
+
+        cout << FMSColor::CYAN << "Reason     : "
+             << FMSColor::WHITE << reason
+             << FMSColor::RESET << endl;
 
         if (!fileHandler.logTraffic(
                 ip, port, protocol, decision, reason))
@@ -636,26 +647,12 @@ public:
 
         do
         {
-            cout << "\n"
-                 << FMSColor::CYAN
-                 << "========================================\n"
-                 << "              MAIN MENU\n"
-                 << "========================================\n"
-                 << FMSColor::RESET;
+            printSection("MAIN MENU");
 
+            // Same styling across every numbered menu
             for (int i = 0; i < 8; i++)
             {
-                cout << FMSColor::CYAN
-                     << " [" << (i + 1) << "] "
-                     << FMSColor::RESET;
-
-                if (i == 7)
-                    cout << FMSColor::RED;
-                else
-                    cout << FMSColor::WHITE;
-
-                cout << options[i]
-                     << FMSColor::RESET << '\n';
+                FMSColor::printOption(i + 1, options[i]);
             }
 
             cout << FMSColor::CYAN

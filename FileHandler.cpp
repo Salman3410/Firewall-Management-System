@@ -4,6 +4,7 @@
 #include <sstream>
 #include <string>
 #include "FirewallRule.cpp"
+#include "TerminalColors.h"
 using namespace std;
 
 class FileHandler
@@ -266,27 +267,76 @@ public:
         return appendLog(entry.str());
     }
 
-    // Display activity history
+   // Display activity history
     void showLog()
     {
         ifstream in(logFile.c_str());
-
+    
         if (!in.is_open())
         {
-            cout << "Cannot open activity log.\n";
+            FMSColor::printError("Cannot open activity log.");
             return;
         }
-
+    
         string line;
         bool empty = true;
-
+    
         while (getline(in, line))
         {
-            cout << line << '\n';
+            // ERROR - RED
+            if (line.find("ERROR") != string::npos ||
+                line.find("FAILED") != string::npos)
+            {
+                FMSColor::printError(line);
+            }
+        
+            // WARNING - YELLOW
+            else if (line.find("WARNING") != string::npos ||
+                     line.find("WARN") != string::npos)
+            {
+                FMSColor::printWarning(line);
+            }
+        
+            // TRAFFIC CHECK - WHITE
+            else if (line.find("TRAFFIC CHECK") != string::npos)
+            {
+                cout << FMSColor::WHITE
+                     << line
+                     << FMSColor::RESET << '\n';
+            }
+        
+            // BLOCKED - RED
+            else if (line.find("BLOCKED") != string::npos ||
+                     line.find("ACTION: BLOCK") != string::npos)
+            {
+                cout << FMSColor::RED
+                     << line
+                     << FMSColor::RESET << '\n';
+            }
+        
+            // ALLOWED - GREEN
+            else if (line.find("ALLOWED") != string::npos ||
+                     line.find("ACTION: ALLOW") != string::npos)
+            {
+                cout << FMSColor::GREEN
+                     << line
+                     << FMSColor::RESET << '\n';
+            }
+        
+            // OTHER ACTIVITY - CYAN
+            else
+            {
+                cout << FMSColor::CYAN
+                     << line
+                     << FMSColor::RESET << '\n';
+            }
+        
             empty = false;
         }
-
+    
         if (empty)
-            cout << "Activity log is empty.\n";
+        {
+            FMSColor::printWarning("Activity log is empty.");
+        }
     }
 };

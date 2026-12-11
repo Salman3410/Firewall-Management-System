@@ -6,7 +6,6 @@
 
 namespace FMSColor
 {
-    // Color constants
     static const char* const RESET  = "\033[0m";
 
     static const char* const CYAN   = "\033[1;36m";
@@ -18,7 +17,7 @@ namespace FMSColor
 
     static const char* const DIM    = "\033[2m";
 
-    // Numbered options: cyan number, white description
+    // Cyan number + White description
     inline void printOption(int number, const std::string& label)
     {
         std::cout << CYAN
@@ -28,11 +27,54 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // Input prompts: white
+    // White input prompts
     inline void printPrompt(const std::string& message)
     {
         std::cout << WHITE
                   << message
+                  << RESET;
+    }
+
+    // Success - GREEN
+    inline void printSuccess(const std::string& message)
+    {
+        std::cout << GREEN
+                  << "[+] " << message
+                  << RESET << '\n';
+    }
+
+    // Error - RED
+    inline void printError(const std::string& message)
+    {
+        std::cout << RED
+                  << "[-] " << message
+                  << RESET << '\n';
+    }
+
+    // Warning - YELLOW
+    inline void printWarning(const std::string& message)
+    {
+        std::cout << YELLOW
+                  << "[!] " << message
+                  << RESET << '\n';
+    }
+
+    // Information - CYAN
+    inline void printInfo(const std::string& message)
+    {
+        std::cout << CYAN
+                  << "[*] " << message
+                  << RESET << '\n';
+    }
+
+    // Cyan section heading
+    inline void printSection(const std::string& title)
+    {
+        std::cout << "\n"
+                  << CYAN
+                  << "========================================\n"
+                  << "          " << title << "\n"
+                  << "========================================\n"
                   << RESET;
     }
 }
