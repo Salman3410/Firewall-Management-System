@@ -540,7 +540,7 @@ public:
         do
         {
             cout << "\n====================================\n"
-                 << "       FIREWALL MANAGEMENT SYSTEM\n"
+                 << "              MAIN MENU\n"
                  << "====================================\n";
 
             for (int i = 0; i < 8; i++)
