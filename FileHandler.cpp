@@ -1,13 +1,9 @@
-
 #pragma once
-
 #include <fstream>
 #include <iostream>
-#include <string>
 #include <sstream>
-
+#include <string>
 #include "FirewallRule.cpp"
-
 using namespace std;
 
 class FileHandler
@@ -17,13 +13,18 @@ private:
     string rulesFile;
     string logFile;
 
-    // Create Backup
-    bool backupFile()
+    // Copy file (used for backup and restore)
+    bool copyFile(const string& source, const string& destination)
     {
-        ifstream in(rulesFile.c_str());
-        ofstream out((rulesFile + ".bak").c_str());
+        ifstream in(source.c_str(), ios::binary);
 
-        if (!in || !out)
+        if (!in.is_open())
+            return false;
+
+        ofstream out(destination.c_str(),
+                     ios::binary | ios::trunc);
+
+        if (!out.is_open())
             return false;
 
         char ch;
@@ -36,39 +37,63 @@ private:
         return !in.bad() && out.good();
     }
 
-    // Restore Backup
+    // Backup and restore
+    bool backupFile()
+    {
+        return copyFile(rulesFile, rulesFile + ".bak");
+    }
+
     bool restoreBackup()
     {
-        ifstream in((rulesFile + ".bak").c_str());
-        ofstream out(rulesFile.c_str());
+        return copyFile(rulesFile + ".bak", rulesFile);
+    }
 
-        if (!in || !out)
+    // Validate integer from file
+    bool parseInteger(const string& text, int& value)
+    {
+        stringstream ss(text);
+        char extra;
+
+        return (ss >> value) && !(ss >> extra);
+    }
+
+    // Append activity to log
+    bool appendLog(const string& entry)
+    {
+        ofstream out(logFile.c_str(), ios::app);
+
+        if (!out.is_open())
+        {
+            cout << "Cannot open activity log.\n";
             return false;
+        }
 
-        char ch;
-
-        while (in.get(ch))
-            out.put(ch);
-
+        out << entry << '\n';
         out.close();
 
-        return !in.bad() && out.good();
+        if (!out)
+        {
+            cout << "Failed to write activity log.\n";
+            return false;
+        }
+
+        return true;
     }
 
 public:
 
     // Constructor
-    FileHandler(const string& ruleFile = "firewall.txt",
-                const string& logFile = "activity_log.txt")
+    FileHandler(
+        const string& ruleFile = "firewall.txt",
+        const string& activityFile = "activity_log.txt"
+    )
+        : rulesFile(ruleFile), logFile(activityFile)
     {
-        rulesFile = ruleFile;
-        this->logFile = logFile;
-
-        ofstream ruleOut(rulesFile.c_str(), ios::app);
+        ofstream rulesOut(rulesFile.c_str(), ios::app);
         ofstream logOut(logFile.c_str(), ios::app);
     }
 
-    // Load Rules
+    // Load rules
     int loadRules(FirewallRule rules[], int maxRules)
     {
         if (maxRules <= 0)
@@ -78,7 +103,7 @@ public:
 
         if (!in.is_open())
         {
-            cout << "Cannot open firewall file!\n";
+            cout << "Cannot open firewall file.\n";
             return -1;
         }
 
@@ -92,8 +117,7 @@ public:
 
             istringstream ss(line);
 
-            string idText, ip, portText;
-            string protocol, action;
+            string idText, ip, portText, protocol, action;
 
             if (!getline(ss, idText, '|') ||
                 !getline(ss, ip, '|') ||
@@ -106,18 +130,13 @@ public:
                 continue;
             }
 
-            if (!action.empty() &&
-                action[action.length() - 1] == '\r')
-                action.erase(action.length() - 1);
+            if (!action.empty() && action.back() == '\r')
+                action.pop_back();
 
             int id, port;
-            char extra;
 
-            stringstream idStream(idText);
-            stringstream portStream(portText);
-
-            if (!(idStream >> id) || (idStream >> extra) ||
-                !(portStream >> port) || (portStream >> extra))
+            if (!parseInteger(idText, id) ||
+                !parseInteger(portText, port))
             {
                 cout << "Invalid record skipped!\n";
                 continue;
@@ -134,31 +153,28 @@ public:
                 continue;
             }
 
-            rules[count] = rule;
-            count++;
+            rules[count++] = rule;
         }
 
         if (in.bad())
         {
-            cout << "Error reading file!\n";
+            cout << "Error reading firewall file!\n";
             return -1;
         }
-
-        in.close();
 
         return count;
     }
 
-    // Save All Rules
-    void saveRules(const FirewallRule rules[], int count)
+    // Save rules
+    bool saveRules(const FirewallRule rules[], int count)
     {
         if (count < 0 || count > 100)
         {
             cout << "Invalid rule count!\n";
-            return;
+            return false;
         }
 
-        // Validate Rules
+        // Validate rules
         for (int i = 0; i < count; i++)
         {
             string reason;
@@ -166,24 +182,24 @@ public:
             if (!rules[i].isValid(reason))
             {
                 cout << "Invalid rule: " << reason << endl;
-                return;
+                return false;
             }
         }
 
-        // Create Backup
+        // Create backup
         if (!backupFile())
         {
             cout << "Backup failed! Saving cancelled.\n";
-            return;
+            return false;
         }
 
-        // Save Rules
+        // Save rules
         ofstream out(rulesFile.c_str(), ios::trunc);
 
         if (!out.is_open())
         {
             cout << "Cannot open firewall file!\n";
-            return;
+            return false;
         }
 
         for (int i = 0; i < count; i++)
@@ -192,93 +208,85 @@ public:
                 << rules[i].getIpAddress() << "|"
                 << rules[i].getPort() << "|"
                 << rules[i].getProtocol() << "|"
-                << rules[i].getAction() << endl;
+                << rules[i].getAction() << '\n';
         }
 
         out.close();
 
-        // Restore Backup if Saving Fails
-        if (out.fail())
+        // Restore backup if saving fails
+        if (!out)
         {
-            cout << "Saving failed! Restoring backup.\n";
+            cout << "Saving failed! Restoring backup...\n";
 
             if (!restoreBackup())
                 cout << "Backup restoration failed!\n";
 
-            return;
+            return false;
         }
 
-        cout << "Rules saved successfully!\n";
+        return true;
     }
 
-    // Append New Rule
-    void appendRule(const FirewallRule& rule)
+    // Log rule activities
+    void logRuleActivity(
+        const FirewallRule& rule,
+        const string& event
+    )
     {
-        string reason;
+        ostringstream entry;
 
-        if (!rule.isValid(reason))
-        {
-            cout << "Invalid rule!\n";
-            return;
-        }
+        entry << "RULE " << event
+              << " | ID: " << rule.getId()
+              << " | IP: " << rule.getIpAddress()
+              << " | PORT: " << rule.getPort()
+              << " | PROTOCOL: " << rule.getProtocol()
+              << " | ACTION: " << rule.getAction();
 
-        FirewallRule rules[100];
-
-        int count = loadRules(rules, 100);
-
-        if (count < 0 || count >= 100)
-            return;
-
-        for (int i = 0; i < count; i++)
-        {
-            if (rules[i].getId() == rule.getId())
-            {
-                cout << "Duplicate Rule ID!\n";
-                return;
-            }
-        }
-
-        rules[count] = rule;
-
-        saveRules(rules, count + 1);
+        appendLog(entry.str());
     }
 
-    // Log Activity
-    void logActivity(const FirewallRule& rule)
+    // Log traffic decisions
+    void logTraffic(
+        const string& ip,
+        int port,
+        const string& protocol,
+        const string& decision,
+        const string& reason
+    )
     {
-        ofstream out(logFile.c_str(), ios::app);
+        ostringstream entry;
 
-        if (!out.is_open())
-        {
-            cout << "Cannot open activity log!\n";
-            return;
-        }
+        entry << "TRAFFIC CHECK"
+              << " | IP: " << ip
+              << " | PORT: " << port
+              << " | PROTOCOL: " << protocol
+              << " | DECISION: " << decision
+              << " | REASON: " << reason;
 
-        if (rule.getAction() == "ALLOW")
-            out << rule.getIpAddress() << " - ALLOWED\n";
-
-        else if (rule.getAction() == "BLOCK")
-            out << rule.getIpAddress() << " - BLOCKED\n";
-
-        out.close();
+        appendLog(entry.str());
     }
 
-    // Show Activity Log
+    // Display activity history
     void showLog()
     {
         ifstream in(logFile.c_str());
 
         if (!in.is_open())
         {
-            cout << "Cannot open activity log!\n";
+            cout << "Cannot open activity log.\n";
             return;
         }
 
         string line;
+        bool empty = true;
 
         while (getline(in, line))
-            cout << line << endl;
+        {
+            cout << line << '\n';
+            empty = false;
+        }
 
-        in.close();
+        if (empty)
+            cout << "Activity log is empty.\n";
     }
 };

@@ -1,7 +1,6 @@
 #pragma once
 #include <iostream>
 #include <string>
-
 using namespace std;
 
 class FirewallRule
@@ -14,95 +13,97 @@ protected:
     string action;
 
 public:
+
+    // Default constructor
     FirewallRule()
-    {
-        ruleID = 0;
-        ipAddress = "";
-        port = 0;
-        protocol = "";
-        action = "";
-    }
+        : ruleID(0), port(0) {}
 
-    FirewallRule(int id, string ip, int p,
-                 string pro, string act)
-    {
-        ruleID = id;
-        ipAddress = ip;
-        port = p;
-        protocol = normalize(pro);
-        action = normalize(act);
-    }
+    // Parameterized constructor
+    FirewallRule(int id, const string& ip, int p,
+                 const string& pro, const string& act)
+        : ruleID(id), ipAddress(ip), port(p),
+          protocol(normalize(pro)), action(normalize(act)) {}
 
+    virtual ~FirewallRule() {}
+
+    // Convert to uppercase
     static string normalize(string value)
     {
-        for (size_t i = 0; i < value.length(); i++)
-        {
-            if (value[i] >= 'a' && value[i] <= 'z')
-                value[i] = value[i] - 32;
-        }
+        for (char& ch : value)
+            if (ch >= 'a' && ch <= 'z')
+                ch -= 'a' - 'A';
 
         return value;
     }
 
-    static bool isValidIPv4(string ip)
+    // Validate IPv4 address
+    static bool isValidIPv4(const string& ip)
     {
+        size_t start = 0;
         int octets = 0;
-        int value = 0;
-        int digits = 0;
 
-        for (size_t i = 0; i <= ip.length(); i++)
+        while (start < ip.length())
         {
-            if (i == ip.length() || ip[i] == '.')
-            {
-                if (digits == 0 || digits > 3 || value > 255)
-                    return false;
+            size_t end = ip.find('.', start);
 
-                octets++;
-                value = 0;
-                digits = 0;
-            }
-            else
+            if (end == string::npos)
+                end = ip.length();
+
+            size_t length = end - start;
+
+            if (length == 0 || length > 3)
+                return false;
+
+            int value = 0;
+
+            for (size_t i = start; i < end; i++)
             {
                 if (ip[i] < '0' || ip[i] > '9')
                     return false;
 
-                value = value * 10 + (ip[i] - '0');
-                digits++;
+                value = value * 10 + ip[i] - '0';
             }
+
+            if (value > 255)
+                return false;
+
+            octets++;
+
+            if (end == ip.length())
+                return octets == 4;
+
+            start = end + 1;
         }
 
-        return octets == 4;
+        return false;
     }
 
-    static bool isValidProtocol(string pro)
+    // Validate protocol and action
+    static bool isValidProtocol(const string& pro)
     {
-        pro = normalize(pro);
-        return pro == "TCP" || pro == "UDP";
+        string p = normalize(pro);
+        return p == "TCP" || p == "UDP";
     }
 
-    static bool isValidAction(string act)
+    static bool isValidAction(const string& act)
     {
-        act = normalize(act);
-        return act == "ALLOW" || act == "BLOCK";
+        string a = normalize(act);
+        return a == "ALLOW" || a == "BLOCK";
     }
 
-    bool isValid(string &reason) const
+    // Validate complete rule
+    bool isValid(string& reason) const
     {
         if (ruleID <= 0)
             reason = "Invalid Rule ID";
-
         else if (!isValidIPv4(ipAddress))
             reason = "Invalid IP Address";
-
         else if (port < 1 || port > 65535)
             reason = "Invalid Port";
-
         else if (!isValidProtocol(protocol))
             reason = "Invalid Protocol";
-
         else if (!isValidAction(action))
             reason = "Invalid Action";
-
         else
         {
             reason = "Valid Rule";
@@ -112,19 +113,26 @@ public:
         return false;
     }
 
+    // Getters
     int getId() const { return ruleID; }
     string getIpAddress() const { return ipAddress; }
     int getPort() const { return port; }
     string getProtocol() const { return protocol; }
     string getAction() const { return action; }
 
-    bool matchesTraffic(string ip, int p, string pro) const
+    // Match network traffic
+    bool matchesTraffic(
+        const string& ip,
+        int p,
+        const string& pro
+    ) const
     {
         return ipAddress == ip &&
                port == p &&
                protocol == normalize(pro);
     }
 
+    // Virtual display function
     virtual void display() const
     {
         cout << "\nRule ID: " << ruleID

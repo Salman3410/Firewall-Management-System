@@ -1,9 +1,10 @@
 #pragma once
 #include <iostream>
-#include <string>
 #include <sstream>
+#include <string>
 #include "AllowRule.cpp"
 #include "BlockRule.cpp"
+#include "FileHandler.cpp"
 using namespace std;
 
 class FirewallManager
@@ -13,36 +14,33 @@ private:
     static const int MAX_RULES = 100;
 
     FirewallRule* rules[MAX_RULES];
-
     int count;
 
-    // Search rule by ID
-    int searchID(int id)
+    FileHandler fileHandler;
+
+    // Search by ID
+    int searchID(int id) const
     {
         for (int i = 0; i < count; i++)
-        {
             if (rules[i]->getId() == id)
                 return i;
-        }
 
         return -1;
     }
 
-    // Search rule by IP
-    int searchIP(string ip)
+    // Search by IP
+    int searchIP(const string& ip) const
     {
         for (int i = 0; i < count; i++)
-        {
             if (rules[i]->getIpAddress() == ip)
                 return i;
-        }
 
         return -1;
     }
 
     // Validate integer input
-    bool readInteger(string message, int minimum,
-                     int maximum, int& value)
+    bool readInteger(const string& message,
+                     int min, int max, int& value)
     {
         while (true)
         {
@@ -54,12 +52,11 @@ private:
                 return false;
 
             stringstream ss(input);
-
             int number;
             char extra;
 
             if ((ss >> number) && !(ss >> extra) &&
-                number >= minimum && number <= maximum)
+                number >= min && number <= max)
             {
                 value = number;
                 return true;
@@ -70,7 +67,7 @@ private:
     }
 
     // Validate text input
-    bool readText(string message, string& value)
+    bool readText(const string& message, string& value)
     {
         while (true)
         {
@@ -79,25 +76,97 @@ private:
             if (!getline(cin, value))
                 return false;
 
-            if (!value.empty())
-                return true;
+            size_t first = value.find_first_not_of(" \t\r\n");
 
-            cout << "Input cannot be empty!\n";
+            if (first == string::npos)
+            {
+                cout << "Input cannot be empty!\n";
+                continue;
+            }
+
+            size_t last = value.find_last_not_of(" \t\r\n");
+
+            value = value.substr(first, last - first + 1);
+            return true;
         }
     }
 
-    // SECURITY: Check rule validity and conflicts
-    bool validateRule(FirewallRule* newRule,
-                      int ignoreIndex, string& reason)
+    // Validate IP address
+    bool readIP(const string& message, string& ip)
     {
-        if (newRule == nullptr)
+        while (true)
         {
-            reason = "Invalid rule.";
-            return false;
-        }
+            if (!readText(message, ip))
+                return false;
 
-        // Validate IP, port, protocol, action and ID
-        if (!newRule->isValid(reason))
+            if (FirewallRule::isValidIPv4(ip))
+                return true;
+
+            cout << "Invalid IPv4 address!\n";
+        }
+    }
+
+    // Validate protocol
+    bool readProtocol(const string& message, string& protocol)
+    {
+        while (true)
+        {
+            if (!readText(message, protocol))
+                return false;
+
+            protocol = FirewallRule::normalize(protocol);
+
+            if (FirewallRule::isValidProtocol(protocol))
+                return true;
+
+            cout << "Invalid protocol! Use TCP or UDP.\n";
+        }
+    }
+
+    // Select firewall action
+    bool readAction(const string& message, string& action)
+    {
+        int choice;
+
+        cout << "\n1. ALLOW\n2. BLOCK\n";
+
+        if (!readInteger(message, 1, 2, choice))
+            return false;
+
+        action = (choice == 1) ? "ALLOW" : "BLOCK";
+
+        return true;
+    }
+
+    // Read all rule details (used by Add and Update)
+    bool readRuleDetails(const string& label,
+                         string& ip, int& port,
+                         string& protocol, string& action)
+    {
+        return readIP(label + " IP Address: ", ip) &&
+               readInteger(label + " Port (1-65535): ",
+                           1, 65535, port) &&
+               readProtocol(label + " Protocol (TCP/UDP): ",
+                            protocol) &&
+               readAction(label + " Action: ", action);
+    }
+
+    // Create AllowRule or BlockRule
+    FirewallRule* makeRule(int id, const string& ip,
+                           int port, const string& protocol,
+                           const string& action) const
+    {
+        if (action == "ALLOW")
+            return new AllowRule(id, ip, port, protocol);
+
+        return new BlockRule(id, ip, port, protocol);
+    }
+
+    // Validate firewall rule and check conflicts
+    bool validateRule(FirewallRule* newRule,
+                      int ignoreIndex, string& reason) const
+    {
+        if (newRule == nullptr || !newRule->isValid(reason))
             return false;
 
         for (int i = 0; i < count; i++)
@@ -105,40 +174,24 @@ private:
             if (i == ignoreIndex)
                 continue;
 
-            // Check unique Rule ID
             if (rules[i]->getId() == newRule->getId())
             {
                 reason = "Rule ID already exists!";
                 return false;
             }
 
-            // Check same IP, port and protocol
             bool sameTraffic =
-                rules[i]->getIpAddress() ==
-                newRule->getIpAddress() &&
-
-                rules[i]->getPort() ==
-                newRule->getPort() &&
-
-                rules[i]->getProtocol() ==
-                newRule->getProtocol();
+                rules[i]->getIpAddress() == newRule->getIpAddress() &&
+                rules[i]->getPort() == newRule->getPort() &&
+                rules[i]->getProtocol() == newRule->getProtocol();
 
             if (sameTraffic)
             {
-                // Check exact duplicate
-                if (rules[i]->getAction() ==
-                    newRule->getAction())
-                {
-                    reason = "Duplicate rule detected!";
-                    return false;
-                }
+                reason = (rules[i]->getAction() == newRule->getAction())
+                    ? "Duplicate rule detected!"
+                    : "Conflicting ALLOW/BLOCK rule detected!";
 
-                // Check ALLOW/BLOCK conflict
-                else
-                {
-                    reason = "Conflicting ALLOW/BLOCK rule detected!";
-                    return false;
-                }
+                return false;
             }
         }
 
@@ -146,26 +199,71 @@ private:
         return true;
     }
 
+    // Load rules from file
+    bool loadFromFile()
+    {
+        FirewallRule savedRules[MAX_RULES];
+
+        int savedCount = fileHandler.loadRules(savedRules, MAX_RULES);
+
+        if (savedCount < 0)
+            return false;
+
+        for (int i = 0; i < savedCount; i++)
+        {
+            FirewallRule* rule = makeRule(
+                savedRules[i].getId(),
+                savedRules[i].getIpAddress(),
+                savedRules[i].getPort(),
+                savedRules[i].getProtocol(),
+                savedRules[i].getAction()
+            );
+
+            string reason;
+
+            if (validateRule(rule, -1, reason))
+                rules[count++] = rule;
+            else
+            {
+                cout << "Saved rule skipped: " << reason << endl;
+                delete rule;
+            }
+        }
+
+        return true;
+    }
+
+    // Save current rules to file
+    bool saveToFile()
+    {
+        FirewallRule savedRules[MAX_RULES];
+
+        for (int i = 0; i < count; i++)
+            savedRules[i] = *rules[i];
+
+        return fileHandler.saveRules(savedRules, count);
+    }
+
 public:
 
     // Constructor
     FirewallManager()
+        : count(0),
+          fileHandler("firewall.txt", "activity_log.txt")
     {
-        count = 0;
-
         for (int i = 0; i < MAX_RULES; i++)
-        {
             rules[i] = nullptr;
-        }
+
+        if (loadFromFile())
+            cout << "Loaded " << count
+                 << " saved firewall rule(s).\n";
     }
 
     // Destructor
     ~FirewallManager()
     {
         for (int i = 0; i < count; i++)
-        {
             delete rules[i];
-        }
     }
 
     // ADD RULE
@@ -173,99 +271,60 @@ public:
     {
         if (count >= MAX_RULES)
         {
-            cout << "Storage is full!\n";
+            cout << "Rule storage is full!\n";
             return;
         }
 
-        int id, port, choice;
-        string ip, protocol, reason;
+        int id, port;
+        string ip, protocol, action;
 
         if (!readInteger("Enter Rule ID: ",
-                         1, 2147483647, id))
+                         1, 2147483647, id) ||
+            !readRuleDetails("Enter", ip, port, protocol, action))
             return;
 
-        // Validate IP
-        while (true)
+        FirewallRule* rule = makeRule(
+            id, ip, port, protocol, action
+        );
+
+        string reason;
+
+        if (!validateRule(rule, -1, reason))
         {
-            if (!readText("Enter IP Address: ", ip))
-                return;
-
-            if (FirewallRule::isValidIPv4(ip))
-                break;
-
-            cout << "Invalid IPv4 Address!\n";
-        }
-
-        // Validate port
-        if (!readInteger("Enter Port (1-65535): ",
-                         1, 65535, port))
-            return;
-
-        // Validate protocol
-        while (true)
-        {
-            if (!readText("Enter Protocol (TCP/UDP): ",
-                          protocol))
-                return;
-
-            protocol = FirewallRule::normalize(protocol);
-
-            if (FirewallRule::isValidProtocol(protocol))
-                break;
-
-            cout << "Invalid Protocol! Use TCP or UDP.\n";
-        }
-
-        cout << "\n1. ALLOW";
-        cout << "\n2. BLOCK\n";
-
-        if (!readInteger("Choose Action: ", 1, 2, choice))
-            return;
-
-        FirewallRule* newRule = nullptr;
-
-        if (choice == 1)
-        {
-            newRule = new AllowRule(
-                id, ip, port, protocol
-            );
-        }
-        else
-        {
-            newRule = new BlockRule(
-                id, ip, port, protocol
-            );
-        }
-
-        // SECURITY: Validate duplicate and conflict rules
-        if (!validateRule(newRule, -1, reason))
-        {
-            cout << "Security Error: " << reason << endl;
-
-            delete newRule;
+            cout << "Rule rejected: " << reason << endl;
+            delete rule;
             return;
         }
 
-        rules[count] = newRule;
+        rules[count++] = rule;
 
-        count++;
+        if (!saveToFile())
+        {
+            rules[--count] = nullptr;
+            delete rule;
+
+            cout << "Saving failed! Rule was not added.\n";
+            return;
+        }
+
+        fileHandler.logRuleActivity(*rule, "ADDED");
 
         cout << "Rule added successfully!\n";
     }
 
     // DISPLAY RULES
-    void displayRules()
+    void displayRules() const
     {
         if (count == 0)
         {
-            cout << "No rules available!\n";
+            cout << "No firewall rules available.\n";
             return;
         }
 
+        cout << "\n===== SAVED FIREWALL RULES =====\n";
+
         for (int i = 0; i < count; i++)
-        {
             rules[i]->display();
-        }
     }
 
     // SEARCH RULE
@@ -273,9 +332,8 @@ public:
     {
         int choice, index = -1;
 
-        if (!readInteger(
-            "\n1. Search by ID\n2. Search by IP\nEnter choice: ",
-            1, 2, choice))
+        if (!readInteger("\n1. Search by ID\n2. Search by IP\nChoice: ",
+                         1, 2, choice))
             return;
 
         if (choice == 1)
@@ -292,33 +350,22 @@ public:
         {
             string ip;
 
-            if (!readText("Enter IP Address: ", ip))
+            if (!readIP("Enter IP Address: ", ip))
                 return;
-
-            if (!FirewallRule::isValidIPv4(ip))
-            {
-                cout << "Invalid IP Address!\n";
-                return;
-            }
 
             index = searchIP(ip);
         }
 
         if (index == -1)
-        {
-            cout << "Rule not found!\n";
-        }
+            cout << "Rule not found.\n";
         else
-        {
             rules[index]->display();
-        }
     }
 
     // UPDATE RULE
     void updateRule()
     {
-        int id, port, choice;
-        string ip, protocol, reason;
+        int id, port;
 
         if (!readInteger("Enter Rule ID to update: ",
                          1, 2147483647, id))
@@ -328,72 +375,43 @@ public:
 
         if (index == -1)
         {
-            cout << "Rule not found!\n";
+            cout << "Rule not found.\n";
             return;
         }
 
-        // Validate new IP
-        while (true)
-        {
-            if (!readText("Enter New IP: ", ip))
-                return;
+        string ip, protocol, action;
 
-            if (FirewallRule::isValidIPv4(ip))
-                break;
-
-            cout << "Invalid IP Address!\n";
-        }
-
-        if (!readInteger("Enter New Port: ",
-                         1, 65535, port))
+        if (!readRuleDetails("Enter New", ip, port, protocol, action))
             return;
 
-        while (true)
-        {
-            if (!readText("Enter New Protocol: ", protocol))
-                return;
+        FirewallRule* updatedRule = makeRule(
+            id, ip, port, protocol, action
+        );
 
-            protocol = FirewallRule::normalize(protocol);
+        string reason;
 
-            if (FirewallRule::isValidProtocol(protocol))
-                break;
-
-            cout << "Invalid Protocol!\n";
-        }
-
-        cout << "\n1. ALLOW";
-        cout << "\n2. BLOCK\n";
-
-        if (!readInteger("Choose Action: ", 1, 2, choice))
-            return;
-
-        FirewallRule* updatedRule = nullptr;
-
-        if (choice == 1)
-        {
-            updatedRule = new AllowRule(
-                id, ip, port, protocol
-            );
-        }
-        else
-        {
-            updatedRule = new BlockRule(
-                id, ip, port, protocol
-            );
-        }
-
-        // SECURITY: Check conflicts excluding current rule
         if (!validateRule(updatedRule, index, reason))
         {
             cout << "Update rejected: " << reason << endl;
-
             delete updatedRule;
             return;
         }
 
-        delete rules[index];
-
+        FirewallRule* oldRule = rules[index];
         rules[index] = updatedRule;
+
+        if (!saveToFile())
+        {
+            rules[index] = oldRule;
+            delete updatedRule;
+
+            cout << "Update cancelled because saving failed.\n";
+            return;
+        }
+
+        fileHandler.logRuleActivity(*updatedRule, "UPDATED");
+
+        delete oldRule;
 
         cout << "Rule updated successfully!\n";
     }
@@ -411,20 +429,32 @@ public:
 
         if (index == -1)
         {
-            cout << "Rule not found!\n";
+            cout << "Rule not found.\n";
             return;
         }
 
-        delete rules[index];
+        FirewallRule* deletedRule = rules[index];
 
         for (int i = index; i < count - 1; i++)
-        {
             rules[i] = rules[i + 1];
+
+        rules[--count] = nullptr;
+
+        if (!saveToFile())
+        {
+            for (int i = count; i > index; i--)
+                rules[i] = rules[i - 1];
+
+            rules[index] = deletedRule;
+            count++;
+
+            cout << "Delete cancelled because saving failed.\n";
+            return;
         }
 
-        count--;
+        fileHandler.logRuleActivity(*deletedRule, "DELETED");
 
-        rules[count] = nullptr;
+        delete deletedRule;
 
         cout << "Rule deleted successfully!\n";
     }
@@ -435,116 +465,100 @@ public:
         string ip, protocol;
         int port;
 
-        if (!readText("Enter IP Address: ", ip))
+        if (!readIP("Enter IP Address: ", ip) ||
+            !readInteger("Enter Destination Port: ",
+                         1, 65535, port) ||
+            !readProtocol("Enter Protocol (TCP/UDP): ", protocol))
             return;
-
-        if (!FirewallRule::isValidIPv4(ip))
-        {
-            cout << "Invalid IP Address!\n";
-            return;
-        }
-
-        if (!readInteger("Enter Port: ",
-                         1, 65535, port))
-            return;
-
-        if (!readText("Enter Protocol: ", protocol))
-            return;
-
-        protocol = FirewallRule::normalize(protocol);
-
-        if (!FirewallRule::isValidProtocol(protocol))
-        {
-            cout << "Invalid Protocol!\n";
-            return;
-        }
 
         bool allowFound = false;
+        bool blockFound = false;
 
-        // Check all matching rules
         for (int i = 0; i < count; i++)
         {
-            if (rules[i]->matchesTraffic(
-                ip, port, protocol))
+            if (rules[i]->matchesTraffic(ip, port, protocol))
             {
-                // BLOCK has priority
                 if (rules[i]->getAction() == "BLOCK")
                 {
-                    cout << "\nDecision: BLOCK\n";
-                    return;
+                    blockFound = true;
+                    break;
                 }
 
-                if (rules[i]->getAction() == "ALLOW")
-                {
-                    allowFound = true;
-                }
+                allowFound = true;
             }
         }
 
-        // DEFAULT DENY POLICY
-        if (allowFound)
-        {
-            cout << "\nDecision: ALLOW\n";
-        }
-        else
-        {
-            cout << "\nDecision: BLOCK\n";
-            cout << "Default Deny Policy Applied!\n";
-        }
+        string decision =
+            (blockFound || !allowFound) ? "BLOCK" : "ALLOW";
+
+        string reason = blockFound
+            ? "Matching BLOCK rule has priority."
+            : allowFound
+                ? "Matching ALLOW rule found."
+                : "Default deny policy: no matching ALLOW rule.";
+
+        cout << "\n===== TRAFFIC DECISION =====\n"
+             << "IP Address: " << ip
+             << "\nPort: " << port
+             << "\nProtocol: " << protocol
+             << "\nDecision: " << decision
+             << "\nReason: " << reason << endl;
+
+        fileHandler.logTraffic(
+            ip, port, protocol, decision, reason
+        );
     }
 
-    // MAIN MENU
+    // VIEW ACTIVITY LOG
+    void viewActivityLog()
+    {
+        cout << "\n===== ACTIVITY HISTORY =====\n";
+        fileHandler.showLog();
+    }
+
+    // INTERACTIVE MENU
     void menu()
     {
-        int choice;
+        int choice = 0;
+
+        const string options[] = {
+            "Add Firewall Rule",
+            "Display All Rules",
+            "Search Rule",
+            "Update Rule",
+            "Delete Rule",
+            "Check Network Traffic",
+            "View Activity Log",
+            "Exit"
+        };
 
         do
         {
-            cout << "\n===== FIREWALL MANAGEMENT =====\n";
+            cout << "\n====================================\n"
+                 << "       FIREWALL MANAGEMENT SYSTEM\n"
+                 << "====================================\n";
 
-            cout << "\n1. Add Rule";
-            cout << "\n2. Display Rules";
-            cout << "\n3. Search Rule";
-            cout << "\n4. Update Rule";
-            cout << "\n5. Delete Rule";
-            cout << "\n6. Check Traffic";
-            cout << "\n7. Exit";
+            for (int i = 0; i < 8; i++)
+                cout << i + 1 << ". " << options[i] << '\n';
 
-            if (!readInteger("\n\nEnter Choice: ",
-                             1, 7, choice))
+            if (!readInteger("\nEnter your choice (1-8): ",
+                             1, 8, choice))
                 break;
 
             switch (choice)
             {
-                case 1:
-                    addRule();
-                    break;
-
-                case 2:
-                    displayRules();
-                    break;
-
-                case 3:
-                    searchRule();
-                    break;
-
-                case 4:
-                    updateRule();
-                    break;
-
-                case 5:
-                    deleteRule();
-                    break;
-
-                case 6:
-                    checkTraffic();
-                    break;
-
-                case 7:
-                    cout << "Program closed!\n";
+                case 1: addRule();          break;
+                case 2: displayRules();     break;
+                case 3: searchRule();       break;
+                case 4: updateRule();       break;
+                case 5: deleteRule();       break;
+                case 6: checkTraffic();     break;
+                case 7: viewActivityLog();  break;
+                case 8:
+                    cout << "Exiting Firewall Management System...\n";
                     break;
             }
 
-        } while (choice != 7);
+        } while (choice != 8);
     }
 };

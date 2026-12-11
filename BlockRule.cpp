@@ -11,21 +11,16 @@ class BlockRule : public FirewallRule
 public:
 
     // Constructor
-    BlockRule(int id, string ip, int port,
-              string protocol)
-        : FirewallRule(id, ip, port,
-                       protocol, "BLOCK")
-    {
-    }
+    BlockRule(int id, const string& ip,
+              int p, const string& pro)
+        : FirewallRule(id, ip, p, pro, "BLOCK") {}
 
-    // Security Validation
-    bool isSecure(string &reason) const
+    // Security validation
+    bool isSecure(string& reason) const
     {
-        // Validate IP, port, protocol and rule ID
         if (!isValid(reason))
             return false;
 
-        // Ensure action is BLOCK
         if (getAction() != "BLOCK")
         {
             reason = "Invalid action for BlockRule.";
@@ -36,18 +31,16 @@ public:
         return true;
     }
 
-    // Decision Function
+    // Decision function
     string decision() const
     {
         string reason;
 
-        if (isSecure(reason))
-            return "TRAFFIC BLOCKED";
-
-        return "INVALID RULE";
+        return isSecure(reason) ?
+            "TRAFFIC BLOCKED" : "INVALID RULE";
     }
 
-    // Function Overriding
+    // Function overriding
     void display() const override
     {
         cout << "\n===== BLOCK RULE =====\n";
@@ -55,12 +48,12 @@ public:
         FirewallRule::display();
 
         string reason;
+        bool valid = isSecure(reason);
 
-        if (isSecure(reason))
-            cout << "Security: " << reason << endl;
-        else
-            cout << "Security Error: " << reason << endl;
-
-        cout << "Decision: " << decision() << endl;
+        cout << (valid ? "Security: " : "Security Error: ")
+             << reason
+             << "\nDecision: "
+             << (valid ? "TRAFFIC BLOCKED" : "INVALID RULE")
+             << endl;
     }
 };
