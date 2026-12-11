@@ -307,7 +307,8 @@ public:
             return;
         }
 
-        fileHandler.logRuleActivity(*rule, "ADDED");
+        if (!fileHandler.logRuleActivity(*rule, "ADDED"))
+            cout << "Warning: Rule saved, but activity log failed.\n";
 
         cout << "Rule added successfully!\n";
     }
@@ -409,7 +410,8 @@ public:
             return;
         }
 
-        fileHandler.logRuleActivity(*updatedRule, "UPDATED");
+        if (!fileHandler.logRuleActivity(*updatedRule, "UPDATED"))
+            cout << "Warning: Rule updated, but activity log failed.\n";
 
         delete oldRule;
 
@@ -452,7 +454,8 @@ public:
             return;
         }
 
-        fileHandler.logRuleActivity(*deletedRule, "DELETED");
+        if (!fileHandler.logRuleActivity(*deletedRule, "DELETED"))
+            cout << "Warning: Rule deleted, but activity log failed.\n";
 
         delete deletedRule;
 
@@ -504,9 +507,11 @@ public:
              << "\nDecision: " << decision
              << "\nReason: " << reason << endl;
 
-        fileHandler.logTraffic(
+        if (!fileHandler.logTraffic(
             ip, port, protocol, decision, reason
-        );
+        )) {
+            cout << "Warning: Traffic checked, but logging failed.\n";
+        }
     }
 
     // VIEW ACTIVITY LOG

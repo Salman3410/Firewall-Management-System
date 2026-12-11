@@ -228,7 +228,7 @@ public:
     }
 
     // Log rule activities
-    void logRuleActivity(
+    bool logRuleActivity(
         const FirewallRule& rule,
         const string& event
     )
@@ -242,11 +242,11 @@ public:
               << " | PROTOCOL: " << rule.getProtocol()
               << " | ACTION: " << rule.getAction();
 
-        appendLog(entry.str());
+        return appendLog(entry.str());
     }
 
     // Log traffic decisions
-    void logTraffic(
+    bool logTraffic(
         const string& ip,
         int port,
         const string& protocol,
@@ -255,15 +255,15 @@ public:
     )
     {
         ostringstream entry;
-
+    
         entry << "TRAFFIC CHECK"
               << " | IP: " << ip
               << " | PORT: " << port
               << " | PROTOCOL: " << protocol
               << " | DECISION: " << decision
               << " | REASON: " << reason;
-
-        appendLog(entry.str());
+    
+        return appendLog(entry.str());
     }
 
     // Display activity history
