@@ -1,7 +1,12 @@
+
 #pragma once
+
+#include <iostream>
+#include <string>
 
 namespace FMSColor
 {
+    // Color constants
     static const char* const RESET  = "\033[0m";
 
     static const char* const CYAN   = "\033[1;36m";
@@ -12,4 +17,22 @@ namespace FMSColor
     static const char* const YELLOW = "\033[1;33m";
 
     static const char* const DIM    = "\033[2m";
+
+    // Numbered options: cyan number, white description
+    inline void printOption(int number, const std::string& label)
+    {
+        std::cout << CYAN
+                  << number << ". "
+                  << WHITE
+                  << label
+                  << RESET << '\n';
+    }
+
+    // Input prompts: white
+    inline void printPrompt(const std::string& message)
+    {
+        std::cout << WHITE
+                  << message
+                  << RESET;
+    }
 }

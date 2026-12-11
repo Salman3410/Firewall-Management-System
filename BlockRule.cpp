@@ -1,8 +1,8 @@
 #pragma once
-
 #include <iostream>
 #include <string>
 #include "FirewallRule.cpp"
+#include "TerminalColors.h"
 
 using namespace std;
 
@@ -43,17 +43,22 @@ public:
     // Function overriding
     void display() const override
     {
-        cout << "\n===== BLOCK RULE =====\n";
-
+        cout << FMSColor::RED
+             << "\n========== BLOCK RULE =========="
+             << FMSColor::RESET << endl;
+    
         FirewallRule::display();
-
+    
         string reason;
         bool valid = isSecure(reason);
-
-        cout << (valid ? "Security: " : "Security Error: ")
-             << reason
-             << "\nDecision: "
+    
+        cout << (valid ? FMSColor::GREEN : FMSColor::RED)
+             << (valid ? "Security: " : "Security Error: ")
+             << reason << FMSColor::RESET;
+    
+        cout << "\nDecision: "
+             << (valid ? FMSColor::RED : FMSColor::RED)
              << (valid ? "TRAFFIC BLOCKED" : "INVALID RULE")
-             << endl;
+             << FMSColor::RESET << endl;
     }
 };

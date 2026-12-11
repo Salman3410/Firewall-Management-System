@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 #include <string>
+#include "TerminalColors.h"
 using namespace std;
 
 class FirewallRule
@@ -141,11 +142,30 @@ public:
     // Virtual display function
     virtual void display() const
     {
-        cout << "\nRule ID: " << ruleID
-             << "\nIP Address: " << ipAddress
-             << "\nPort: " << port
-             << "\nProtocol: " << protocol
-             << "\nAction: " << action
-             << "\n-------------------\n";
+        cout << FMSColor::CYAN
+             << "\n----------------------------------------\n"
+             << "          FIREWALL RULE DETAILS\n"
+             << "----------------------------------------\n"
+             << FMSColor::RESET;
+    
+        cout << FMSColor::CYAN << "Rule ID      : " << FMSColor::RESET
+             << ruleID << endl;
+    
+        cout << FMSColor::CYAN << "IP Address   : " << FMSColor::RESET
+             << ipAddress << endl;
+    
+        cout << FMSColor::CYAN << "Port         : " << FMSColor::RESET
+             << port << endl;
+    
+        cout << FMSColor::CYAN << "Protocol     : " << FMSColor::RESET
+             << protocol << endl;
+    
+        cout << FMSColor::CYAN << "Action       : " << FMSColor::RESET
+             << (action == "ALLOW" ? FMSColor::GREEN : FMSColor::RED)
+             << action << FMSColor::RESET << endl;
+    
+        cout << FMSColor::CYAN
+             << "----------------------------------------"
+             << FMSColor::RESET << endl;
     }
 };

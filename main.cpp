@@ -1,13 +1,13 @@
 #include <iostream>
-#include "FirewallManager.cpp"
 #include "TerminalColors.h"
+#include "FirewallManager.cpp"
 
 using namespace std;
 
 // FMS Startup Banner
 void printBanner()
 {
-    cout << R"(
+    cout << FMSColor::CYAN << R"(
     ███████╗  ███╗   ███╗  ███████╗
     ██╔════╝  ████╗ ████║  ██╔════╝
     █████╗    ██╔████╔██║  ███████╗
@@ -16,14 +16,10 @@ void printBanner()
     ╚═╝       ╚═╝     ╚═╝  ╚══════╝
 )" << FMSColor::RESET;
 
-cout << FMSColor::WHITE
-     << "FIREWALL MANAGEMENT SYSTEM\n"
-     << FMSColor::RESET;
-
-cout << FMSColor::GREEN
-     << "MANAGE RULES. CONTROL ACCESS.\n"
-     << FMSColor::RESET;
-
+    cout << FMSColor::WHITE
+         << "       FIREWALL MANAGEMENT SYSTEM\n"
+         << FMSColor::RESET;
+    cout << "\n";
 }
 
 int main()
