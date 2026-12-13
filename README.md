@@ -531,7 +531,7 @@ This project was developed as a collaborative university project.
 | Member 2 | Ahad Ali Bhatti |
 | Member 3 | Muhammad Salman Saeed |
 | Member 4 | Muhammad Omar |
-| Member 5 | Muhammad Waleed |
+| Member 5 | Waleed Abdullah |
 
 ---
 
