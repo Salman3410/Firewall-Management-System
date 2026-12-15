@@ -6,6 +6,8 @@ FMS simulates basic firewall operations by managing network traffic rules and de
 
 The system provides an interactive command-line interface, firewall rule management, network traffic inspection, activity logging, input validation and permanent data storage using file handling.
 
+<img width="1366" height="663" alt="Screenshot From 2026-12-12 18-25-00" src="https://github.com/user-attachments/assets/2383c0ab-2f29-4efd-9312-9de4749b340e" />
+
 ---
 
 ## 1. Project Overview
@@ -531,7 +533,7 @@ This project was developed as a collaborative university project.
 | Member 2 | Ahad Ali Bhatti |
 | Member 3 | Muhammad Salman Saeed |
 | Member 4 | Muhammad Omar |
-| Member 5 | Muhammad Waleed |
+| Member 5 | Waleed Abdullah |
 
 ---
 
