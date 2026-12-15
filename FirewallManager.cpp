@@ -14,203 +14,197 @@ private:
 
     static const int MAX_RULES = 100;
 
+    enum class InputStatus
+    {
+        Success,
+        Back,
+        EndOfInput
+    };
+
     FirewallRule* rules[MAX_RULES];
     int count;
-
     FileHandler fileHandler;
 
-    // TERMINAL OUTPUT HELPERS
-    void showSuccess(const string& message) const
+    // GO BACK OPTION
+    void showBackOption() const
     {
-        cout << FMSColor::GREEN
-             << "[+] " << message
-             << FMSColor::RESET << endl;
-    }
-
-    void showError(const string& message) const
-    {
-        cout << FMSColor::RED
-             << "[-] " << message
-             << FMSColor::RESET << endl;
-    }
-
-    void showWarning(const string& message) const
-    {
-        cout << FMSColor::YELLOW
-             << "[!] " << message
-             << FMSColor::RESET << endl;
-    }
-
-    void showInfo(const string& message) const
-    {
-        cout << FMSColor::CYAN
-             << "[*] " << message
-             << FMSColor::RESET << endl;
-    }
-
-    void printSection(const string& title) const
-    {
-        cout << "\n"
-             << FMSColor::CYAN
-             << "========================================\n"
-             << "          " << title << "\n"
-             << "========================================\n"
-             << FMSColor::RESET;
+        FMSColor::printOption(0, "Go Back to Main Menu");
     }
 
     // SEARCH METHODS
-    // Search by ID
     int searchID(int id) const
     {
         for (int i = 0; i < count; i++)
-        {
             if (rules[i]->getId() == id)
                 return i;
-        }
 
         return -1;
     }
 
-    // Search by IP
     int searchIP(const string& ip) const
     {
         for (int i = 0; i < count; i++)
-        {
             if (rules[i]->getIpAddress() == ip)
                 return i;
-        }
 
         return -1;
     }
 
     // INPUT VALIDATION
-    // Validate integer input
-    bool readInteger(const string& message,
-                     int min, int max, int& value)
+    InputStatus readInteger(
+        const string& message, int min, int max,
+        int& value, bool allowBack = false
+    )
     {
         while (true)
         {
-            // All integer input prompts are WHITE
             FMSColor::printPrompt(message);
 
             string input;
-
             if (!getline(cin, input))
-                return false;
+                return InputStatus::EndOfInput;
 
             stringstream ss(input);
             int number;
             char extra;
 
-            if ((ss >> number) && !(ss >> extra) &&
-                number >= min && number <= max)
+            if (!(ss >> number) || (ss >> extra))
             {
-                value = number;
-                return true;
-            }
-
-            showError("Invalid input! Please try again.");
-        }
-    }
-
-    // Validate text input
-    bool readText(const string& message, string& value)
-    {
-        while (true)
-        {
-            // All text input prompts are WHITE
-            FMSColor::printPrompt(message);
-
-            if (!getline(cin, value))
-                return false;
-
-            size_t first =
-                value.find_first_not_of(" \t\r\n");
-
-            if (first == string::npos)
-            {
-                showError("Input cannot be empty!");
+                FMSColor::printError("Invalid input! Please try again.");
                 continue;
             }
 
-            size_t last =
-                value.find_last_not_of(" \t\r\n");
+            if (allowBack && number == 0)
+            {
+                FMSColor::printInfo("Going back...");
+                return InputStatus::Back;
+            }
 
+            if (number >= min && number <= max)
+            {
+                value = number;
+                return InputStatus::Success;
+            }
+
+            FMSColor::printError("Invalid input! Please try again.");
+        }
+    }
+
+    InputStatus readText(const string& message, string& value)
+    {
+        while (true)
+        {
+            FMSColor::printPrompt(message);
+
+            if (!getline(cin, value))
+                return InputStatus::EndOfInput;
+
+            size_t first = value.find_first_not_of(" \t\r\n");
+
+            if (first == string::npos)
+            {
+                FMSColor::printError("Input cannot be empty!");
+                continue;
+            }
+
+            size_t last = value.find_last_not_of(" \t\r\n");
             value = value.substr(first, last - first + 1);
 
-            return true;
+            if (value == "0")
+            {
+                FMSColor::printInfo("Going back...");
+                return InputStatus::Back;
+            }
+
+            return InputStatus::Success;
         }
     }
 
-    // Validate IP address
-    bool readIP(const string& message, string& ip)
+    InputStatus readIP(const string& message, string& ip)
     {
         while (true)
         {
-            if (!readText(message, ip))
-                return false;
+            InputStatus status = readText(message, ip);
+
+            if (status != InputStatus::Success)
+                return status;
 
             if (FirewallRule::isValidIPv4(ip))
-                return true;
+                return InputStatus::Success;
 
-            showError("Invalid IPv4 address!");
+            FMSColor::printError("Invalid IPv4 address!");
         }
     }
 
-    // Validate protocol
-    bool readProtocol(const string& message, string& protocol)
+    InputStatus readProtocol(const string& message, string& protocol)
     {
         while (true)
         {
-            if (!readText(message, protocol))
-                return false;
+            InputStatus status = readText(message, protocol);
+
+            if (status != InputStatus::Success)
+                return status;
 
             protocol = FirewallRule::normalize(protocol);
 
             if (FirewallRule::isValidProtocol(protocol))
-                return true;
+                return InputStatus::Success;
 
-            showError("Invalid protocol! Use TCP or UDP.");
+            FMSColor::printError("Invalid protocol! Use TCP or UDP.");
         }
     }
 
-    // Select firewall action
-    bool readAction(const string& message, string& action)
+    InputStatus readAction(const string& message, string& action)
     {
         int choice;
 
-        cout << "\n";
-
-        // Cyan numbers + white descriptions
+        cout << '\n';
+        FMSColor::printOption(0, "Go Back");
         FMSColor::printOption(1, "ALLOW");
         FMSColor::printOption(2, "BLOCK");
 
-        if (!readInteger(message, 1, 2, choice))
-            return false;
+        InputStatus status = readInteger(message, 1, 2, choice, true);
+
+        if (status != InputStatus::Success)
+            return status;
 
         action = (choice == 1) ? "ALLOW" : "BLOCK";
-
-        return true;
+        return InputStatus::Success;
     }
 
-    // Read all rule details (used by Add and Update)
-    bool readRuleDetails(const string& label,
-                         string& ip, int& port,
-                         string& protocol, string& action)
+    InputStatus readRuleDetails(
+        const string& label, string& ip, int& port,
+        string& protocol, string& action
+    )
     {
-        return readIP(label + " IP Address: ", ip) &&
-               readInteger(label + " Port (1-65535): ",
-                           1, 65535, port) &&
-               readProtocol(label + " Protocol (TCP/UDP): ",
-                            protocol) &&
-               readAction("Choice: ", action);
+        InputStatus status;
+
+        status = readIP(label + " IP Address (0 to go back): ", ip);
+        if (status != InputStatus::Success)
+            return status;
+
+        status = readInteger(
+            label + " Port (1-65535, 0 to go back): ",
+            1, 65535, port, true
+        );
+        if (status != InputStatus::Success)
+            return status;
+
+        status = readProtocol(
+            label + " Protocol (TCP/UDP, 0 to go back): ",
+            protocol
+        );
+        if (status != InputStatus::Success)
+            return status;
+
+        return readAction("Choice (0 to go back): ", action);
     }
 
     // RULE CREATION
-    // Create AllowRule or BlockRule
-    FirewallRule* makeRule(int id, const string& ip,
-                           int port, const string& protocol,
-                           const string& action) const
+    FirewallRule* makeRule(
+        int id, const string& ip, int port,
+        const string& protocol, const string& action
+    ) const
     {
         if (action == "ALLOW")
             return new AllowRule(id, ip, port, protocol);
@@ -218,9 +212,10 @@ private:
         return new BlockRule(id, ip, port, protocol);
     }
 
-    // Validate firewall rule and check conflicts
-    bool validateRule(FirewallRule* newRule,
-                      int ignoreIndex, string& reason) const
+    // RULE VALIDATION
+    bool validateRule(
+        FirewallRule* newRule, int ignoreIndex, string& reason
+    ) const
     {
         if (newRule == nullptr || !newRule->isValid(reason))
             return false;
@@ -256,13 +251,10 @@ private:
     }
 
     // FILE HANDLING
-    // Load rules from file
     bool loadFromFile()
     {
         FirewallRule savedRules[MAX_RULES];
-
-        int savedCount =
-            fileHandler.loadRules(savedRules, MAX_RULES);
+        int savedCount = fileHandler.loadRules(savedRules, MAX_RULES);
 
         if (savedCount < 0)
             return false;
@@ -280,12 +272,10 @@ private:
             string reason;
 
             if (validateRule(rule, -1, reason))
-            {
                 rules[count++] = rule;
-            }
             else
             {
-                showWarning("Saved rule skipped: " + reason);
+                FMSColor::printWarning("Saved rule skipped: " + reason);
                 delete rule;
             }
         }
@@ -293,7 +283,6 @@ private:
         return true;
     }
 
-    // Save current rules to file
     bool saveToFile()
     {
         FirewallRule savedRules[MAX_RULES];
@@ -316,14 +305,14 @@ public:
 
         if (loadFromFile())
         {
-            showInfo(
+            FMSColor::printInfo(
                 "Loaded " + to_string(count) +
                 " saved firewall rule(s)."
             );
         }
     }
 
-    // Destructor
+    // DESTRUCTOR
     ~FirewallManager()
     {
         for (int i = 0; i < count; i++)
@@ -333,31 +322,48 @@ public:
     // ADD RULE
     void addRule()
     {
-        printSection("ADD FIREWALL RULE");
+        FMSColor::printModuleHeader(
+            "RULE MANAGEMENT", "ADD FIREWALL RULE"
+        );
+
+        showBackOption();
 
         if (count >= MAX_RULES)
         {
-            showError("Rule storage is full!");
+            FMSColor::printError("Rule storage is full!");
             return;
         }
 
         int id, port;
         string ip, protocol, action;
 
-        if (!readInteger("Enter Rule ID: ",
-                         1, 2147483647, id) ||
-            !readRuleDetails("Enter", ip, port, protocol, action))
+        // Check ID before collecting other details
+        while (true)
+        {
+            InputStatus status = readInteger(
+                "Enter Rule ID (0 to go back): ",
+                1, 2147483647, id, true
+            );
+
+            if (status != InputStatus::Success)
+                return;
+
+            if (searchID(id) == -1)
+                break;
+
+            FMSColor::printError("Rule ID already exists! Try again.");
+        }
+
+        if (readRuleDetails("Enter", ip, port, protocol, action)
+            != InputStatus::Success)
             return;
 
-        FirewallRule* rule = makeRule(
-            id, ip, port, protocol, action
-        );
-
+        FirewallRule* rule = makeRule(id, ip, port, protocol, action);
         string reason;
 
         if (!validateRule(rule, -1, reason))
         {
-            showError("Rule rejected: " + reason);
+            FMSColor::printError("Rule rejected: " + reason);
             delete rule;
             return;
         }
@@ -368,25 +374,26 @@ public:
         {
             rules[--count] = nullptr;
             delete rule;
-
-            showError("Saving failed! Rule was not added.");
+            FMSColor::printError("Saving failed! Rule was not added.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*rule, "ADDED"))
-            showWarning("Rule saved, but activity log failed.");
+            FMSColor::printWarning("Rule saved, but activity log failed.");
 
-        showSuccess("Rule added successfully!");
+        FMSColor::printSuccess("Rule added successfully!");
     }
 
     // DISPLAY RULES
     void displayRules() const
     {
-        printSection("SAVED FIREWALL RULES");
+        FMSColor::printModuleHeader(
+            "RULE DATABASE", "SAVED FIREWALL RULES"
+        );
 
         if (count == 0)
         {
-            showWarning("No firewall rules available.");
+            FMSColor::printWarning("No firewall rules available.");
             return;
         }
 
@@ -394,73 +401,107 @@ public:
             rules[i]->display();
     }
 
-    // SEARCH RULE
+    // SEARCH RULE - CONTINUOUS SEARCH
     void searchRule()
     {
-        printSection("SEARCH FIREWALL RULE");
+        int choice;
 
-        int choice, index = -1;
-
-        // Cyan numbers + white descriptions
-        FMSColor::printOption(1, "Search by ID");
-        FMSColor::printOption(2, "Search by IP");
-
-        if (!readInteger("Choice: ", 1, 2, choice))
-            return;
-
-        if (choice == 1)
+        while (true)
         {
-            int id;
+            FMSColor::printModuleHeader(
+                "SEARCH MODULE", "SEARCH FIREWALL RULE"
+            );
 
-            if (!readInteger("Enter Rule ID: ",
-                             1, 2147483647, id))
+            FMSColor::printOption(0, "Go Back to Main Menu");
+            FMSColor::printOption(1, "Search by ID");
+            FMSColor::printOption(2, "Search by IP");
+
+            InputStatus status = readInteger(
+                "Choice (0 to go back): ", 1, 2, choice, true
+            );
+
+            if (status != InputStatus::Success)
                 return;
 
-            index = searchID(id);
-        }
-        else
-        {
-            string ip;
+            int index = -1;
 
-            if (!readIP("Enter IP Address: ", ip))
-                return;
+            if (choice == 1)
+            {
+                int id;
 
-            index = searchIP(ip);
-        }
+                status = readInteger(
+                    "Enter Rule ID (0 to go back): ",
+                    1, 2147483647, id, true
+                );
 
-        if (index == -1)
-        {
-            showError("Rule not found.");
-        }
-        else
-        {
-            showSuccess("Rule found!");
-            rules[index]->display();
+                if (status == InputStatus::Back)
+                    continue;
+
+                if (status == InputStatus::EndOfInput)
+                    return;
+
+                index = searchID(id);
+            }
+            else
+            {
+                string ip;
+
+                status = readIP(
+                    "Enter IP Address (0 to go back): ", ip
+                );
+
+                if (status == InputStatus::Back)
+                    continue;
+
+                if (status == InputStatus::EndOfInput)
+                    return;
+
+                index = searchIP(ip);
+            }
+
+            if (index == -1)
+                FMSColor::printError("Rule not found.");
+            else
+            {
+                FMSColor::printSuccess("Rule found!");
+                rules[index]->display();
+            }
+
+            FMSColor::printInfo("Ready for another search.");
         }
     }
 
     // UPDATE RULE
     void updateRule()
     {
-        printSection("UPDATE FIREWALL RULE");
+        FMSColor::printModuleHeader(
+            "RULE MANAGEMENT", "UPDATE FIREWALL RULE"
+        );
+
+        showBackOption();
 
         int id, port;
 
-        if (!readInteger("Enter Rule ID to update: ",
-                         1, 2147483647, id))
+        InputStatus status = readInteger(
+            "Enter Rule ID to update (0 to go back): ",
+            1, 2147483647, id, true
+        );
+
+        if (status != InputStatus::Success)
             return;
 
         int index = searchID(id);
 
         if (index == -1)
         {
-            showError("Rule not found.");
+            FMSColor::printError("Rule not found.");
             return;
         }
 
         string ip, protocol, action;
 
-        if (!readRuleDetails("Enter New", ip, port, protocol, action))
+        if (readRuleDetails("Enter New", ip, port, protocol, action)
+            != InputStatus::Success)
             return;
 
         FirewallRule* updatedRule = makeRule(
@@ -471,7 +512,7 @@ public:
 
         if (!validateRule(updatedRule, index, reason))
         {
-            showError("Update rejected: " + reason);
+            FMSColor::printError("Update rejected: " + reason);
             delete updatedRule;
             return;
         }
@@ -483,35 +524,41 @@ public:
         {
             rules[index] = oldRule;
             delete updatedRule;
-
-            showError("Update cancelled because saving failed.");
+            FMSColor::printError("Update cancelled because saving failed.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*updatedRule, "UPDATED"))
-            showWarning("Rule updated, but activity log failed.");
+            FMSColor::printWarning("Rule updated, but activity log failed.");
 
         delete oldRule;
-
-        showSuccess("Rule updated successfully!");
+        FMSColor::printSuccess("Rule updated successfully!");
     }
 
     // DELETE RULE
     void deleteRule()
     {
-        printSection("DELETE FIREWALL RULE");
+        FMSColor::printModuleHeader(
+            "RULE MANAGEMENT", "DELETE FIREWALL RULE"
+        );
+
+        showBackOption();
 
         int id;
 
-        if (!readInteger("Enter Rule ID to delete: ",
-                         1, 2147483647, id))
+        InputStatus status = readInteger(
+            "Enter Rule ID to delete (0 to go back): ",
+            1, 2147483647, id, true
+        );
+
+        if (status != InputStatus::Success)
             return;
 
         int index = searchID(id);
 
         if (index == -1)
         {
-            showError("Rule not found.");
+            FMSColor::printError("Rule not found.");
             return;
         }
 
@@ -530,30 +577,50 @@ public:
             rules[index] = deletedRule;
             count++;
 
-            showError("Delete cancelled because saving failed.");
+            FMSColor::printError("Delete cancelled because saving failed.");
             return;
         }
 
         if (!fileHandler.logRuleActivity(*deletedRule, "DELETED"))
-            showWarning("Rule deleted, but activity log failed.");
+            FMSColor::printWarning("Rule deleted, but activity log failed.");
 
         delete deletedRule;
-
-        showSuccess("Rule deleted successfully!");
+        FMSColor::printSuccess("Rule deleted successfully!");
     }
 
     // CHECK NETWORK TRAFFIC
     void checkTraffic()
     {
-        printSection("NETWORK TRAFFIC INSPECTION");
+        FMSColor::printModuleHeader(
+            "TRAFFIC ANALYSIS", "NETWORK TRAFFIC INSPECTION"
+        );
+
+        showBackOption();
 
         string ip, protocol;
         int port;
 
-        if (!readIP("Enter IP Address: ", ip) ||
-            !readInteger("Enter Destination Port: ",
-                         1, 65535, port) ||
-            !readProtocol("Enter Protocol (TCP/UDP): ", protocol))
+        InputStatus status = readIP(
+            "Enter IP Address (0 to go back): ", ip
+        );
+
+        if (status != InputStatus::Success)
+            return;
+
+        status = readInteger(
+            "Enter Destination Port (0 to go back): ",
+            1, 65535, port, true
+        );
+
+        if (status != InputStatus::Success)
+            return;
+
+        status = readProtocol(
+            "Enter Protocol (TCP/UDP, 0 to go back): ",
+            protocol
+        );
+
+        if (status != InputStatus::Success)
             return;
 
         bool allowFound = false;
@@ -599,15 +666,9 @@ public:
         cout << FMSColor::CYAN << "Decision   : ";
 
         if (decision == "ALLOW")
-        {
-            cout << FMSColor::GREEN
-                 << "[+] ALLOW";
-        }
+            cout << FMSColor::GREEN << "[+] ALLOW";
         else
-        {
-            cout << FMSColor::RED
-                 << "[-] BLOCK";
-        }
+            cout << FMSColor::RED << "[-] BLOCK";
 
         cout << FMSColor::RESET << endl;
 
@@ -617,22 +678,23 @@ public:
 
         if (!fileHandler.logTraffic(
                 ip, port, protocol, decision, reason))
-        {
-            showWarning("Traffic checked, but logging failed.");
-        }
+            FMSColor::printWarning("Traffic checked, but logging failed.");
     }
 
     // VIEW ACTIVITY LOG
     void viewActivityLog()
     {
-        printSection("ACTIVITY HISTORY");
+        FMSColor::printModuleHeader(
+            "SYSTEM HISTORY", "ACTIVITY LOG"
+        );
+
         fileHandler.showLog();
     }
 
-    // INTERACTIVE MENU
+    // MAIN MENU
     void menu()
     {
-        int choice = 0;
+        int choice;
 
         const string options[] = {
             "Add Firewall Rule",
@@ -647,55 +709,35 @@ public:
 
         do
         {
-            printSection("MAIN MENU");
+            FMSColor::printMainHeader();
 
-            // Same styling across every numbered menu
             for (int i = 0; i < 8; i++)
-            {
                 FMSColor::printOption(i + 1, options[i]);
-            }
 
-            cout << FMSColor::CYAN
-                 << "----------------------------------------\n"
-                 << FMSColor::RESET;
+            FMSColor::printDivider();
 
-            if (!readInteger(
-                    "FMS > Enter your choice (1-8): ",
-                    1, 8, choice))
+            InputStatus status = readInteger(
+                "FMS > Enter your choice (1-8): ",
+                1, 8, choice
+            );
+
+            if (status != InputStatus::Success)
                 break;
 
             switch (choice)
             {
-                case 1:
-                    addRule();
-                    break;
-
-                case 2:
-                    displayRules();
-                    break;
-
-                case 3:
-                    searchRule();
-                    break;
-
-                case 4:
-                    updateRule();
-                    break;
-
-                case 5:
-                    deleteRule();
-                    break;
-
-                case 6:
-                    checkTraffic();
-                    break;
-
-                case 7:
-                    viewActivityLog();
-                    break;
+                case 1: addRule(); break;
+                case 2: displayRules(); break;
+                case 3: searchRule(); break;
+                case 4: updateRule(); break;
+                case 5: deleteRule(); break;
+                case 6: checkTraffic(); break;
+                case 7: viewActivityLog(); break;
 
                 case 8:
-                    showInfo("Exiting Firewall Management System...");
+                    FMSColor::printInfo(
+                        "Exiting Firewall Management System..."
+                    );
                     break;
             }
 

@@ -1,7 +1,6 @@
 #include <iostream>
 #include "TerminalColors.h"
 #include "FirewallManager.cpp"
-
 using namespace std;
 
 // FMS Startup Banner

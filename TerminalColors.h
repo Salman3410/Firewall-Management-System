@@ -1,11 +1,10 @@
-
 #pragma once
-
 #include <iostream>
 #include <string>
 
 namespace FMSColor
 {
+    // TERMINAL COLORS
     static const char* const RESET  = "\033[0m";
 
     static const char* const CYAN   = "\033[1;36m";
@@ -17,8 +16,56 @@ namespace FMSColor
 
     static const char* const DIM    = "\033[2m";
 
-    // Cyan number + White description
-    inline void printOption(int number, const std::string& label)
+    // SIMPLE DIVIDER
+    inline void printDivider()
+    {
+        std::cout << DIM
+                  << "----------------------------------------"
+                  << RESET << '\n';
+    }
+
+    // MAIN MENU HEADER
+    inline void printMainHeader()
+    {
+        std::cout << "\n"
+                  << CYAN
+                  << "FMS"
+                  << DIM << " / "
+                  << RESET
+                  << WHITE << "MAIN MENU"
+                  << RESET << '\n';
+
+        printDivider();
+    }
+
+    // OPERATION / MODULE HEADER
+    inline void printModuleHeader(
+        const std::string& module,
+        const std::string& title
+    )
+    {
+        std::cout << "\n"
+                  << CYAN
+                  << "FMS"
+                  << DIM << " / "
+                  << RESET
+                  << WHITE << module
+                  << RESET << '\n';
+
+        printDivider();
+
+        std::cout << WHITE
+                  << title
+                  << RESET << '\n';
+
+        printDivider();
+    }
+
+    // CYAN NUMBER + WHITE DESCRIPTION
+    inline void printOption(
+        int number,
+        const std::string& label
+    )
     {
         std::cout << CYAN
                   << number << ". "
@@ -27,7 +74,7 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // White input prompts
+    // WHITE INPUT PROMPTS
     inline void printPrompt(const std::string& message)
     {
         std::cout << WHITE
@@ -35,7 +82,7 @@ namespace FMSColor
                   << RESET;
     }
 
-    // Success - GREEN
+    // SUCCESS - GREEN
     inline void printSuccess(const std::string& message)
     {
         std::cout << GREEN
@@ -43,7 +90,7 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // Error - RED
+    // ERROR - RED
     inline void printError(const std::string& message)
     {
         std::cout << RED
@@ -51,7 +98,7 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // Warning - YELLOW
+    // WARNING - YELLOW
     inline void printWarning(const std::string& message)
     {
         std::cout << YELLOW
@@ -59,7 +106,7 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // Information - CYAN
+    // INFORMATION - CYAN
     inline void printInfo(const std::string& message)
     {
         std::cout << CYAN
@@ -67,14 +114,14 @@ namespace FMSColor
                   << RESET << '\n';
     }
 
-    // Cyan section heading
+    // SIMPLE SECTION HEADING
     inline void printSection(const std::string& title)
     {
         std::cout << "\n"
                   << CYAN
-                  << "========================================\n"
-                  << "          " << title << "\n"
-                  << "========================================\n"
-                  << RESET;
+                  << title
+                  << RESET << '\n';
+
+        printDivider();
     }
 }

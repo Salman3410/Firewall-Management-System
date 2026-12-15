@@ -3,7 +3,6 @@
 #include <string>
 #include "FirewallRule.cpp"
 #include "TerminalColors.h"
-
 using namespace std;
 
 class BlockRule : public FirewallRule
@@ -43,8 +42,9 @@ public:
     // Function overriding
     void display() const override
     {
-        cout << FMSColor::RED
-             << "\n========== BLOCK RULE =========="
+        cout << "\n"
+             << FMSColor::RED
+             << "[ BLOCK RULE ]"
              << FMSColor::RESET << endl;
     
         FirewallRule::display();
