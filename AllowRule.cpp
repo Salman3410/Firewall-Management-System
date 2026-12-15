@@ -3,7 +3,6 @@
 #include <string>
 #include "FirewallRule.cpp"
 #include "TerminalColors.h"
-
 using namespace std;
 
 class AllowRule : public FirewallRule
@@ -43,8 +42,9 @@ public:
     // Function overriding
     void display() const override
     {
-        cout << FMSColor::GREEN
-             << "\n========== ALLOW RULE =========="
+        cout << "\n"
+             << FMSColor::GREEN
+             << "[ ALLOW RULE ]"
              << FMSColor::RESET << endl;
     
         FirewallRule::display();
