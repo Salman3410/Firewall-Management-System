@@ -130,7 +130,7 @@ private:
             // Check Go Back
             if (allowBack && number == 0)
             {
-                showInfo("Returning to Main Menu...");
+                showInfo("Going back...");
                 return InputStatus::Back;
             }
 
@@ -177,7 +177,7 @@ private:
             // Check Go Back
             if (value == "0")
             {
-                showInfo("Returning to Main Menu...");
+                showInfo("Going back...");
                 return InputStatus::Back;
             }
 
@@ -524,59 +524,81 @@ public:
     // SEARCH RULE
     void searchRule()
     {
-        printSection("SEARCH FIREWALL RULE");
-
         int choice, index = -1;
 
-        FMSColor::printOption(0, "Go Back");
-        FMSColor::printOption(1, "Search by ID");
-        FMSColor::printOption(2, "Search by IP");
-
-        InputStatus status = readInteger(
-            "Choice (0 to go back): ",
-            1, 2, choice, true
-        );
-
-        if (status != InputStatus::Success)
-            return;
-
-        if (choice == 1)
+        // Repeat Search Options when user goes one step back
+        while (true)
         {
-            int id;
+            printSection("SEARCH FIREWALL RULE");
 
-            status = readInteger(
-                "Enter Rule ID (0 to go back): ",
-                1, 2147483647, id, true
+            FMSColor::printOption(0, "Go Back");
+            FMSColor::printOption(1, "Search by ID");
+            FMSColor::printOption(2, "Search by IP");
+
+            InputStatus status = readInteger(
+                "Choice (0 to go back): ",
+                1, 2, choice, true
             );
 
-            if (status != InputStatus::Success)
+            // 0 at Search Options = Main Menu
+            if (status == InputStatus::Back)
                 return;
 
-            index = searchID(id);
-        }
-        else
-        {
-            string ip;
-
-            status = readIP(
-                "Enter IP Address (0 to go back): ",
-                ip
-            );
-
-            if (status != InputStatus::Success)
+            if (status == InputStatus::EndOfInput)
                 return;
 
-            index = searchIP(ip);
-        }
+            // SEARCH BY ID
+            if (choice == 1)
+            {
+                int id;
 
-        if (index == -1)
-        {
-            showError("Rule not found.");
-        }
-        else
-        {
-            showSuccess("Rule found!");
-            rules[index]->display();
+                status = readInteger(
+                    "Enter Rule ID (0 to go back): ",
+                    1, 2147483647, id, true
+                );
+
+                // 0 at ID prompt = Search Options
+                if (status == InputStatus::Back)
+                    continue;
+
+                if (status == InputStatus::EndOfInput)
+                    return;
+
+                index = searchID(id);
+            }
+
+            // SEARCH BY IP
+            else if (choice == 2)
+            {
+                string ip;
+
+                status = readIP(
+                    "Enter IP Address (0 to go back): ",
+                    ip
+                );
+
+                // 0 at IP prompt = Search Options
+                if (status == InputStatus::Back)
+                    continue;
+
+                if (status == InputStatus::EndOfInput)
+                    return;
+
+                index = searchIP(ip);
+            }
+
+            // DISPLAY SEARCH RESULT
+            if (index == -1)
+            {
+                showError("Rule not found.");
+            }
+            else
+            {
+                showSuccess("Rule found!");
+                rules[index]->display();
+            }
+
+            showInfo("Again, Search");
         }
     }
 
