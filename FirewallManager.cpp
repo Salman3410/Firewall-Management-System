@@ -344,9 +344,23 @@ public:
         int id, port;
         string ip, protocol, action;
 
-        if (!readInteger("Enter Rule ID: ",
-                         1, 2147483647, id) ||
-            !readRuleDetails("Enter", ip, port, protocol, action))
+        // Check Rule ID before asking for other details
+        while (true)
+        {
+            if (!readInteger("Enter Rule ID: ",
+                             1, 2147483647, id))
+                return;
+
+            if (searchID(id) == -1)
+            {
+                break;
+            }
+
+            showError("Rule ID already exists! Try again.");
+        }
+
+        // Ask for remaining details only after a unique ID
+        if (!readRuleDetails("Enter", ip, port, protocol, action))
             return;
 
         FirewallRule* rule = makeRule(
@@ -355,6 +369,7 @@ public:
 
         string reason;
 
+        // Final validation
         if (!validateRule(rule, -1, reason))
         {
             showError("Rule rejected: " + reason);
@@ -378,7 +393,7 @@ public:
 
         showSuccess("Rule added successfully!");
     }
-
+    
     // DISPLAY RULES
     void displayRules() const
     {
