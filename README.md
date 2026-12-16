@@ -6,7 +6,7 @@ FMS simulates basic firewall operations by managing network traffic rules and de
 
 The system provides an interactive command-line interface, firewall rule management, network traffic inspection, activity logging, input validation and permanent data storage using file handling.
 
-<img width="1366" height="663" alt="Screenshot From 2026-12-12 18-25-00" src="https://github.com/user-attachments/assets/2383c0ab-2f29-4efd-9312-9de4749b340e" />
+<img width="1365" height="657" alt="Screenshot From 2026-12-15 20-17-41" src="https://github.com/user-attachments/assets/a43cd788-e81d-44bd-a00a-7b199830150d" />
 
 ---
 
