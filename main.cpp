@@ -1,9 +1,15 @@
 #include <iostream>
+#include <windows.h>
 #include "TerminalColors.h"
 #include "FirewallManager.cpp"
 using namespace std;
 
-// FMS Startup Banner
+void setupConsole()
+{
+    SetConsoleOutputCP(CP_UTF8);
+    SetConsoleCP(CP_UTF8);
+}
+
 void printBanner()
 {
     cout << FMSColor::CYAN << R"(
@@ -23,6 +29,7 @@ void printBanner()
 
 int main()
 {
+    setupConsole();  
     printBanner();
 
     FirewallManager firewall;
